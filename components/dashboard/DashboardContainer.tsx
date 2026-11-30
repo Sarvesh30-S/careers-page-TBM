@@ -274,7 +274,7 @@ export const DashboardContainer: React.FC = () => {
   };
 
   return (
-    <div id="dash">
+    <div id="dash" data-lenis-prevent>
       {!session ? (
         <DashboardLogin onLogin={handleLogin} onBackToSite={handleViewSite} />
       ) : (

@@ -83,6 +83,7 @@ export const RoleDetailDrawer: React.FC<RoleDetailDrawerProps> = ({
         aria-modal="true"
         aria-labelledby="dr-title"
         aria-hidden={!isOpen}
+        data-lenis-prevent
       >
         <div className="dh">
           <span className="small muted">{role.dept}</span>
@@ -97,7 +98,7 @@ export const RoleDetailDrawer: React.FC<RoleDetailDrawerProps> = ({
           </button>
         </div>
 
-        <div className="db">
+        <div className="db" data-lenis-prevent>
           <h2 id="dr-title">{role.title}</h2>
           <div className="meta-row">
             <span>{role.location || "Lower Parel, Mumbai"}</span>

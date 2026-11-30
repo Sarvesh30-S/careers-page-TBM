@@ -148,6 +148,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Applicant profile"
+        data-lenis-prevent
       >
         <div className="dh">
           <div>
@@ -167,7 +168,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
           </button>
         </div>
 
-        <div className="db">
+        <div className="db" data-lenis-prevent>
           {/* Details Grid */}
           <dl className="pgrid">
             {detailRows

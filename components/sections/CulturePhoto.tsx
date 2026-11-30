@@ -127,6 +127,7 @@ export default function CulturePhoto() {
         ref={galRef}
         tabIndex={0}
         aria-label="Team photos. Use left and right arrow keys to move."
+        data-lenis-prevent
       >
         {GALLERY.map((g, i) =>
           g.src ? (

@@ -831,13 +831,14 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         aria-modal="true"
         aria-labelledby="ap-title"
         aria-hidden={!isOpen}
+        data-lenis-prevent
         onClick={(e) => {
           if (e.target === e.currentTarget) {
             handleClose();
           }
         }}
       >
-        <div className="sheet" id="sheet" ref={sheetRef}>
+        <div className="sheet" id="sheet" ref={sheetRef} data-lenis-prevent>
           {isSubmitted ? (
             /* Confirmation Screen */
             <div className="done-screen">
