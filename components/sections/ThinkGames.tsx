@@ -148,8 +148,8 @@ export default function ThinkGames() {
         <div className="games-head">
           <div>
             <p className="kicker">How we think at TBM</p>
-            <h2 id="life-h" className="sec-h" style={{ maxWidth: "16ch" }}>
-              Three ways we think. Try each in 30 seconds.
+            <h2 id="life-h" className="sec-h" style={{ maxWidth: "20ch" }}>
+              Try each in 30 seconds.
             </h2>
           </div>
           <p className="muted" style={{ maxWidth: "38ch" }}>
