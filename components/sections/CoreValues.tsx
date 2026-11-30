@@ -63,8 +63,10 @@ export const CoreValues: React.FC = () => {
     <section className="band" id="values" aria-labelledby="values-h">
       <div className="wrap">
         <p className="kicker">How we work</p>
-        <h2 id="values-h" className="sec-h" style={{ maxWidth: "18ch" }}>
-          Three values. Six behaviours. Zero wall posters.
+        <h2 id="values-h" className="sec-h" style={{ maxWidth: "22ch" }}>
+          Our three core values.
+          <br />
+          Six behaviours.
         </h2>
         <div className="values" id="valuelist" ref={containerRef}>
           {VALUES.map((group, gi) => {
