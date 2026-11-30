@@ -293,9 +293,8 @@ mark::after {
 }
 
 .hero .ctas .btn.primary:hover .arr {
-  color: #050608 !important;
-  opacity: 1 !important;
-  transform: translateX(4px);
+  opacity: 0 !important;
+  transform: translateX(6px) !important;
 }
 
 .hero .ctas .btn.primary:active {
@@ -307,7 +306,7 @@ mark::after {
 }
 
 .hero .ctas .btn.primary:active .arr {
-  color: #050608 !important;
+  opacity: 0 !important;
 }
 
 :root[data-theme="dark"] .hero .ctas .btn.primary {
@@ -327,7 +326,8 @@ mark::after {
 }
 
 :root[data-theme="dark"] .hero .ctas .btn.primary:hover .arr {
-  color: #050608 !important;
+  opacity: 0 !important;
+  transform: translateX(6px) !important;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -345,7 +345,8 @@ mark::after {
     color: #050608 !important;
   }
   :root:not([data-theme="light"]) .hero .ctas .btn.primary:hover .arr {
-    color: #050608 !important;
+    opacity: 0 !important;
+    transform: translateX(6px) !important;
   }
 }
 
