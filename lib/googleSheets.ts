@@ -24,6 +24,8 @@ export interface ApplicantSyncPayload {
   langs?: string;
   resume_name?: string | null;
   resume_url?: string | null;
+  resume_base64?: string | null;
+  resume_type?: string | null;
   portfolio?: string | null;
   linkedin?: string | null;
   instagram?: string | null;
@@ -97,6 +99,17 @@ export async function syncApplicantToGoogleSheets(
       console.warn(`Google Sheet webhook returned status ${res.status}`);
       return false;
     }
+
+    // Save returned Google Drive resume URL into database
+    try {
+      const data = await res.json();
+      if (data && data.resumeUrl && applicant.ref) {
+        await query(
+          `UPDATE applicants SET resume_url = $1 WHERE ref = $2;`,
+          [data.resumeUrl, applicant.ref]
+        );
+      }
+    } catch {}
 
     return true;
   } catch (err: any) {

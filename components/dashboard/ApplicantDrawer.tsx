@@ -232,16 +232,30 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
               )}
           </p>
 
-          <p className="small muted" style={{ marginTop: "8px" }}>
+          <div style={{ marginTop: "8px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             {applicant.resume || applicant.resumeName ? (
-              <span style={{ fontWeight: 500 }}>
-                File: {applicant.resume || applicant.resumeName}.{" "}
+              <span className="small muted" style={{ fontWeight: 500 }}>
+                File: {applicant.resume || applicant.resumeName}
               </span>
-            ) : (
-              ""
-            )}
-            In production the resume PDF previews here from secure storage.
-          </p>
+            ) : null}
+            {applicant.resumeUrl ? (
+              <a
+                href={applicant.resumeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="link small"
+                style={{
+                  fontWeight: 600,
+                  color: "var(--accent)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                }}
+              >
+                Open Resume PDF ↗
+              </a>
+            ) : null}
+          </div>
 
           {/* Answers */}
           <h4>Their answers</h4>

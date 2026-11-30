@@ -159,6 +159,8 @@ export async function POST(req: NextRequest) {
         langs: Array.isArray(data.langs) ? data.langs.join(", ") : String(data.langs || ""),
         resume_name: data.resume_name || null,
         resume_url: data.resume_url || null,
+        resume_base64: data.resume_base64 || null,
+        resume_type: data.resume_type || "application/pdf",
         portfolio: data.portfolio || null,
         linkedin: data.linkedin || null,
         instagram: data.instagram || null,

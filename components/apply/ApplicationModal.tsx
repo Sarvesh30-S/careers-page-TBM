@@ -379,7 +379,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
   };
 
   // Final submission
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const id = "a" + Date.now();
     const num = (x: any) => (x === "" || x == null ? 0 : Number(x));
 
@@ -397,6 +397,23 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
     const yy = String(now.getFullYear()).slice(-2);
     const mm = String(now.getMonth() + 1).padStart(2, "0");
     const ref = `TBM-${yy}${mm}-${String(seq).padStart(4, "0")}`;
+
+    // Read resume file as base64 for cloud upload to Google Drive
+    let resumeBase64: string | null = null;
+    let resumeType = "application/pdf";
+    if (file) {
+      try {
+        resumeType = file.type || "application/pdf";
+        resumeBase64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      } catch (err) {
+        console.warn("Could not encode resume to base64:", err);
+      }
+    }
 
     // Store applicant prototype record
     try {
@@ -460,6 +477,8 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         id,
         dept: selectedRole?.dept,
         resume_name: file?.name || values.resume,
+        resume_base64: resumeBase64,
+        resume_type: resumeType,
         ...values,
       }),
     })

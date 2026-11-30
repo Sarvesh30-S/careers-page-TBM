@@ -172,7 +172,42 @@ function getOrCreateSheet(a, b) {
   return sheet;
 }
 
+function uploadResumeToDrive(refId, applicantName, fileName, base64String, mimeType) {
+  try {
+    if (!base64String) return "";
+    var folderName = "TBM Careers - Resumes";
+    var folders = DriveApp.getFoldersByName(folderName);
+    var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+    folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+    var parts = base64String.split(",");
+    var rawBase64 = parts.length > 1 ? parts[1] : parts[0];
+    var safeName = (refId || "Resume") + "_" + (applicantName || "Candidate") + "_" + (fileName || "resume.pdf");
+    safeName = safeName.replace(/[^a-zA-Z0-9._-]/g, "_");
+
+    var decoded = Utilities.base64Decode(rawBase64);
+    var blob = Utilities.newBlob(decoded, mimeType || "application/pdf", safeName);
+    var file = folder.createFile(blob);
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+    return file.getUrl();
+  } catch (err) {
+    Logger.log("Drive upload error: " + err.toString());
+    return "";
+  }
+}
+
 function applicantToRow(app) {
+  var resumeUrl = app.resume_url || "";
+  if (!resumeUrl && app.resume_base64) {
+    resumeUrl = uploadResumeToDrive(app.ref, app.name, app.resume_name, app.resume_base64, app.resume_type);
+  }
+
+  var resumeNameCell = app.resume_name || "";
+  if (resumeUrl && resumeNameCell) {
+    resumeNameCell = '=HYPERLINK("' + resumeUrl + '", "' + resumeNameCell.replace(/"/g, '""') + '")';
+  }
+
   return [
     app.ref || "",
     app.applied_at || Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss"),
@@ -195,8 +230,8 @@ function applicantToRow(app) {
     app.lastco || "",
     app.lastdes || "",
     app.langs || "",
-    app.resume_name || "",
-    app.resume_url || "",
+    resumeNameCell,
+    resumeUrl,
     app.portfolio || "",
     app.linkedin || "",
     app.instagram || "",
@@ -228,14 +263,18 @@ function doPost(e) {
 
     if (contents.action === "new_applicant" && contents.applicant) {
       var row = applicantToRow(contents.applicant);
+      var resumeUrl = row[22] || "";
       upsertRow(master, row);
 
       var categoryName = contents.applicant.dept || "General";
       var catSheet = getOrCreateSheet(ss, categoryName);
       upsertRow(catSheet, row);
 
-      return ContentService.createTextOutput(JSON.stringify({ status: "success", appended: 1 }))
-        .setMimeType(ContentService.MimeType.JSON);
+      return ContentService.createTextOutput(JSON.stringify({
+        status: "success",
+        appended: 1,
+        resumeUrl: resumeUrl
+      })).setMimeType(ContentService.MimeType.JSON);
     }
 
     if (contents.action === "bulk_sync" && Array.isArray(contents.rows)) {
