@@ -4,6 +4,9 @@ import React from "react";
 import { BRANDS } from "@/data/data";
 
 export default function BrandMarquee() {
+  const toCareerAsset = (path: string) =>
+    path.startsWith("/careers") ? path : `/careers${path.startsWith("/") ? path : `/${path}`}`;
+
   return (
     <section className="alioth-page-nav brands-section" aria-labelledby="brands-h">
       <div className="wrap">
@@ -27,14 +30,14 @@ export default function BrandMarquee() {
                   >
                     <img
                       alt={b.name}
-                      src={b.logo}
+                      src={toCareerAsset(b.logo)}
                       className="brand-logo light-mode-logo"
                       loading="lazy"
                       decoding="async"
                     />
                     <img
                       alt={b.name}
-                      src={darkLogo}
+                      src={toCareerAsset(darkLogo)}
                       className="brand-logo dark-mode-logo"
                       aria-hidden="true"
                       loading="lazy"
@@ -59,14 +62,14 @@ export default function BrandMarquee() {
                   >
                     <img
                       alt=""
-                      src={b.logo}
+                      src={toCareerAsset(b.logo)}
                       className="brand-logo light-mode-logo"
                       loading="lazy"
                       decoding="async"
                     />
                     <img
                       alt=""
-                      src={darkLogo}
+                      src={toCareerAsset(darkLogo)}
                       className="brand-logo dark-mode-logo"
                       aria-hidden="true"
                       loading="lazy"

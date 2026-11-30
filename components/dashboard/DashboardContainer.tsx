@@ -81,7 +81,7 @@ export const DashboardContainer: React.FC = () => {
     // Verify server session
     const verifyServerSession = async () => {
       try {
-        const res = await fetch("/api/auth/session");
+        const res = await fetch("/careers/api/auth/session");
         const data = await res.json();
         if (data.authenticated && data.user) {
           setSession(data.user);
@@ -101,7 +101,7 @@ export const DashboardContainer: React.FC = () => {
   // Fetch live applicants from PostgreSQL database
   const fetchApplicants = useCallback(async () => {
     try {
-      const res = await fetch("/api/applicants");
+      const res = await fetch("/careers/api/applicants");
       const data = await res.json();
       if (data.success && Array.isArray(data.applicants)) {
         setApplicants(data.applicants);
@@ -126,7 +126,7 @@ export const DashboardContainer: React.FC = () => {
 
   const handleLogout = async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" });
+      await fetch("/careers/api/auth/logout", { method: "POST" });
     } catch (e) {
       console.warn("Logout error:", e);
     }
@@ -174,7 +174,7 @@ export const DashboardContainer: React.FC = () => {
 
     // 2. Commit to PostgreSQL
     try {
-      await fetch("/api/applicants", {
+      await fetch("/careers/api/applicants", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -205,7 +205,7 @@ export const DashboardContainer: React.FC = () => {
     }
 
     try {
-      await fetch("/api/applicants", {
+      await fetch("/careers/api/applicants", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -240,7 +240,7 @@ export const DashboardContainer: React.FC = () => {
     showToast("Note added.");
 
     try {
-      await fetch("/api/applicants", {
+      await fetch("/careers/api/applicants", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

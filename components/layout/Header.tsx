@@ -9,14 +9,14 @@ export default function Header() {
           {/* Authentic dual-theme logo elements */}
           <img
             className="logo logo-light"
-            src="/assets/logo-light.png"
+            src="/careers/assets/logo-light.png"
             alt="TheBoredMonkey"
             width={137}
             height={24}
           />
           <img
             className="logo logo-dark"
-            src="/assets/logo-dark.png"
+            src="/careers/assets/logo-dark.png"
             alt="TheBoredMonkey"
             width={137}
             height={24}

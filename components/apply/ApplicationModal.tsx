@@ -470,7 +470,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
     }
 
     // Persist asynchronously to Supabase PostgreSQL database
-    fetch("/api/apply", {
+    fetch("/careers/api/apply", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

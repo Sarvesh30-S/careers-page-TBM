@@ -138,14 +138,20 @@ export default function CulturePhoto() {
               style={{ margin: 0 }}
             >
               <img
-                src={g.src.startsWith("/") ? g.src : `/${g.src}`}
+                src={
+                  g.src.startsWith("/careers")
+                    ? g.src
+                    : `/careers/${g.src.replace(/^\//, "")}`
+                }
                 srcSet={
                   g.srcset
                     ? g.srcset
                         .split(",")
                         .map((s: string) => {
                           const trimmed = s.trim();
-                          return trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+                          return trimmed.startsWith("/careers")
+                            ? trimmed
+                            : `/careers/${trimmed.replace(/^\//, "")}`;
                         })
                         .join(", ")
                     : undefined

@@ -82,7 +82,7 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
     setErrorMsg(null);
 
     try {
-      const res = await fetch("/api/auth/google", {
+      const res = await fetch("/careers/api/auth/google", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ credential: response.credential }),
