@@ -180,9 +180,110 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
               ))}
           </dl>
 
-          {/* Links and Resume */}
-          <h4>Links and resume</h4>
-          <p style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+          {/* Resume Section */}
+          <div style={{ marginTop: "20px", marginBottom: "20px" }}>
+            <h4 style={{ margin: "0 0 10px 0", fontSize: "14px", fontWeight: 600, color: "var(--ink)" }}>
+              Resume / CV Document
+            </h4>
+            <div
+              style={{
+                padding: "16px",
+                borderRadius: "12px",
+                background: "var(--soft)",
+                border: "1px solid var(--line)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "14px",
+                flexWrap: "wrap",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0, flex: "1 1 240px" }}>
+                <div
+                  style={{
+                    width: "42px",
+                    height: "42px",
+                    borderRadius: "10px",
+                    background: "rgba(220, 38, 38, 0.12)",
+                    color: "#DC2626",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                    <line x1="10" y1="9" x2="8" y2="9" />
+                  </svg>
+                </div>
+                <div style={{ minWidth: 0 }}>
+                  <span
+                    style={{
+                      display: "block",
+                      fontWeight: 600,
+                      fontSize: "14px",
+                      color: "var(--ink)",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                    title={applicant.resumeName || applicant.resume || "Resume"}
+                  >
+                    {applicant.resumeName || applicant.resume || "No resume uploaded"}
+                  </span>
+                  <span style={{ fontSize: "12px", color: "var(--muted)", display: "block", marginTop: "2px" }}>
+                    {applicant.resumeUrl
+                      ? "PDF Document · Stored in Google Drive"
+                      : applicant.resumeName || applicant.resume
+                      ? "File name recorded · PDF pending in Drive"
+                      : "Candidate did not attach a resume"}
+                  </span>
+                </div>
+              </div>
+
+              {applicant.resumeUrl ? (
+                <a
+                  href={applicant.resumeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn primary sm"
+                  style={{
+                    minHeight: "36px",
+                    fontSize: "13px",
+                    padding: "0 16px",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    textDecoration: "none",
+                  }}
+                >
+                  <span>Open PDF</span>
+                  <span aria-hidden="true">↗</span>
+                </a>
+              ) : (
+                <span
+                  style={{
+                    fontSize: "11px",
+                    padding: "4px 8px",
+                    borderRadius: "6px",
+                    background: "var(--line)",
+                    color: "var(--muted)",
+                    fontWeight: 500,
+                  }}
+                >
+                  Past Test Record
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Online Profiles & Portfolio */}
+          <h4>Online profiles and portfolio</h4>
+          <p style={{ display: "flex", gap: "16px", flexWrap: "wrap", marginBottom: "20px" }}>
             {applicant.portfolio && (
               <a
                 href={
@@ -193,7 +294,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Portfolio
+                Portfolio ↗
               </a>
             )}
             {applicant.linkedin && (
@@ -206,7 +307,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                LinkedIn
+                LinkedIn ↗
               </a>
             )}
             {applicant.instagram && (
@@ -222,7 +323,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Instagram
+                Instagram ↗
               </a>
             )}
             {!applicant.portfolio &&
@@ -231,31 +332,6 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
                 <span className="muted">No links shared.</span>
               )}
           </p>
-
-          <div style={{ marginTop: "8px", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-            {applicant.resume || applicant.resumeName ? (
-              <span className="small muted" style={{ fontWeight: 500 }}>
-                File: {applicant.resume || applicant.resumeName}
-              </span>
-            ) : null}
-            {applicant.resumeUrl ? (
-              <a
-                href={applicant.resumeUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="link small"
-                style={{
-                  fontWeight: 600,
-                  color: "var(--accent)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                }}
-              >
-                Open Resume PDF ↗
-              </a>
-            ) : null}
-          </div>
 
           {/* Answers */}
           <h4>Their answers</h4>

@@ -396,7 +396,25 @@ export const ApplicantsView: React.FC<ApplicantsViewProps> = ({
                   >
                     <td className="nm">
                       <b>{a.name}</b>
-                      <span>{roleTitle}</span>
+                      <span style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                        <span>{roleTitle}</span>
+                        {a.resumeUrl && (
+                          <a
+                            href={a.resumeUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                              fontSize: "11px",
+                              color: "var(--accent)",
+                              textDecoration: "underline",
+                              fontWeight: 500,
+                            }}
+                          >
+                            Resume PDF ↗
+                          </a>
+                        )}
+                      </span>
                     </td>
                     <td>
                       <span className="stage" data-s={a.stage}>
