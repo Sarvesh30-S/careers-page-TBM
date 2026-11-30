@@ -9,7 +9,12 @@ import ThinkGames from "@/components/sections/ThinkGames";
 import { CoreValues } from "@/components/sections/CoreValues";
 import { OpenRoles } from "@/components/sections/OpenRoles";
 import Footer from "@/components/layout/Footer";
-import DashboardContainer from "@/components/dashboard/DashboardContainer";
+import dynamic from "next/dynamic";
+
+const DashboardContainer = dynamic(
+  () => import("@/components/dashboard/DashboardContainer"),
+  { ssr: false }
+);
 
 export default function CareersPage() {
   const [isReady, setIsReady] = useState(false);

@@ -5,9 +5,18 @@ import { ROLES, DEPTS } from "@/data/data";
 import { Role } from "@/types";
 import { DepartmentFilter } from "@/components/roles/DepartmentFilter";
 import { JobCard } from "@/components/roles/JobCard";
-import { RoleDetailDrawer } from "@/components/roles/RoleDetailDrawer";
-import { ApplicationModal } from "@/components/apply/ApplicationModal";
+import dynamic from "next/dynamic";
 import { Toast } from "@/components/ui/Toast";
+
+const RoleDetailDrawer = dynamic(
+  () => import("@/components/roles/RoleDetailDrawer").then((mod) => mod.RoleDetailDrawer),
+  { ssr: false }
+);
+
+const ApplicationModal = dynamic(
+  () => import("@/components/apply/ApplicationModal").then((mod) => mod.ApplicationModal),
+  { ssr: false }
+);
 
 interface OpenRolesProps {
   onApplyRole?: (role: Role) => void;
