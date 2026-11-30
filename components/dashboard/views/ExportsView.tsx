@@ -11,6 +11,276 @@ interface ExportsViewProps {
   onToast: (msg: string) => void;
 }
 
+export const APPS_SCRIPT_DEDUPE_CODE = `/**
+ * The Bored Monkey (TBM) - Continuous Real-Time Google Sheet Sync
+ * Master Sheet: career page data (ID: 1ppNaYzFK2U3tWVbHICctnVadpfyui131qyyFJkUDJSs)
+ * 
+ * FEATURES:
+ * - Real-time continuous sync for all new applicants
+ * - ZERO DUPLICATES: matches by Reference ID (Column A) and updates in place
+ * - Built-in duplicate cleaner for existing duplicate rows
+ */
+
+const HEADERS = [
+  "Reference ID", "Applied At (IST)", "Full Name", "Email Address", "Phone / WhatsApp",
+  "Current City", "Open to Mumbai Office", "Department", "Role Title", "Current Hiring Stage",
+  "Notice Period", "Earliest Joining Date", "Buyout Possible", "Total Experience (Years)",
+  "Relevant Experience (Years)", "Current Monthly Pay (₹)", "Expected Monthly Pay (₹)",
+  "Pay Negotiable", "Last Company", "Last Designation", "Languages", "Resume File Name",
+  "Resume File URL", "Portfolio URL", "LinkedIn URL", "Instagram Handle", "Why TBM",
+  "Admired Creator / Campaign", "Brand Problem Solution", "Source", "Referred By",
+  "Craft Rating (1-4)", "Thinking Rating (1-4)", "Culture Rating (1-4)", "Speed Rating (1-4)",
+  "Latest Note", "Last Updated (IST)"
+];
+
+const CATEGORIES = [
+  "Creative Team",
+  "Influencer Relations",
+  "Brand Partnerships",
+  "Brand Solutions",
+  "Production",
+  "Post-Production",
+  "Talent Management",
+  "Human Resources",
+  "Finance"
+];
+
+var SPREADSHEET_ID_OR_URL = "1ppNaYzFK2U3tWVbHICctnVadpfyui131qyyFJkUDJSs"; 
+
+function getActiveSpreadsheetSafely() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss && SPREADSHEET_ID_OR_URL) {
+    if (SPREADSHEET_ID_OR_URL.indexOf("http") === 0) {
+      ss = SpreadsheetApp.openByUrl(SPREADSHEET_ID_OR_URL);
+    } else {
+      ss = SpreadsheetApp.openById(SPREADSHEET_ID_OR_URL);
+    }
+  }
+  return ss;
+}
+
+/**
+ * 1-CLICK DEDUPLICATION:
+ * Select "removeDuplicates" in the dropdown and click "Run" to immediately
+ * clean up any duplicate rows in your master sheet and all category tabs!
+ */
+function removeDuplicates() {
+  var ss = getActiveSpreadsheetSafely();
+  if (!ss) return;
+
+  var sheets = ss.getSheets();
+  var totalCleaned = 0;
+
+  for (var s = 0; s < sheets.length; s++) {
+    totalCleaned += dedupeSheet(sheets[s]);
+  }
+
+  Logger.log("✅ Successfully removed " + totalCleaned + " duplicate rows across all tabs!");
+}
+
+function dedupeSheet(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 2) return 0;
+
+  var data = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  var seen = {};
+  var rowsToDelete = [];
+
+  for (var i = 0; i < data.length; i++) {
+    var refId = String(data[i][0]).trim();
+    if (!refId) continue;
+    if (seen[refId]) {
+      rowsToDelete.push(i + 2); // Row index is i + 2 (1-based, after header)
+    } else {
+      seen[refId] = true;
+    }
+  }
+
+  // Delete from bottom to top so row indices don't shift
+  for (var j = rowsToDelete.length - 1; j >= 0; j--) {
+    sheet.deleteRow(rowsToDelete[j]);
+  }
+
+  return rowsToDelete.length;
+}
+
+/**
+ * Upserts a row: if Reference ID (Column A) already exists, updates in place!
+ * Otherwise, appends a new row. This guarantees ZERO duplicates.
+ */
+function upsertRow(sheet, rowValues) {
+  var refId = String(rowValues[0] || "").trim();
+  if (!refId) {
+    sheet.appendRow(rowValues);
+    return;
+  }
+
+  var lastRow = sheet.getLastRow();
+  if (lastRow <= 1) {
+    sheet.appendRow(rowValues);
+    return;
+  }
+
+  var refRange = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  var foundRowIndex = -1;
+
+  for (var i = 0; i < refRange.length; i++) {
+    if (String(refRange[i][0]).trim() === refId) {
+      foundRowIndex = i + 2;
+      break;
+    }
+  }
+
+  if (foundRowIndex > -1) {
+    sheet.getRange(foundRowIndex, 1, 1, rowValues.length).setValues([rowValues]);
+  } else {
+    sheet.appendRow(rowValues);
+  }
+}
+
+function getOrCreateSheet(a, b) {
+  var ss = (a && typeof a.getSheetByName === "function") ? a : 
+           (b && typeof b.getSheetByName === "function") ? b : 
+           getActiveSpreadsheetSafely();
+
+  var sheetName = (typeof a === "string") ? a : 
+                  (typeof b === "string") ? b : 
+                  "career page data";
+
+  if (!ss) return null;
+
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet && (sheetName === "career page data" || sheetName === "Master All Applicants")) {
+    sheet = ss.getSheetByName("Sheet1") || 
+            ss.getSheetByName("career page data") || 
+            ss.getSheetByName("Career Page Data") || 
+            ss.getSheets()[0];
+    if (sheet && sheet.getName() === "Sheet1") {
+      try { sheet.setName("career page data"); } catch(e) {}
+    }
+  }
+
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+  }
+
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(HEADERS);
+    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold").setBackground("#F4F4F6");
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function applicantToRow(app) {
+  return [
+    app.ref || "",
+    app.applied_at || Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss"),
+    app.name || "",
+    app.email || "",
+    app.phone || "",
+    app.city || "",
+    app.mumbai || "Yes",
+    app.dept || "Creative Team",
+    app.role_title || "",
+    app.stage || "New",
+    app.notice || "30 days",
+    app.joining || "",
+    app.buyout || "No",
+    app.total_exp || 0,
+    app.rel_exp || 0,
+    app.ctc || 0,
+    app.ectc || 0,
+    app.negotiable || "",
+    app.lastco || "",
+    app.lastdes || "",
+    app.langs || "",
+    app.resume_name || "",
+    app.resume_url || "",
+    app.portfolio || "",
+    app.linkedin || "",
+    app.instagram || "",
+    app.why || "",
+    app.admire || "",
+    app.problem || "",
+    app.source || "Website",
+    app.referral || "",
+    app.craft || 3,
+    app.thinking || 3,
+    app.culture || 3,
+    app.speed || 3,
+    app.notes || "",
+    Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss")
+  ];
+}
+
+function doPost(e) {
+  try {
+    var contents = JSON.parse(e.postData.contents);
+    var ss = getActiveSpreadsheetSafely();
+    var master = getOrCreateSheet(ss, "career page data");
+
+    if (contents.action === "dedupe") {
+      removeDuplicates();
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", action: "deduped" }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (contents.action === "new_applicant" && contents.applicant) {
+      var row = applicantToRow(contents.applicant);
+      upsertRow(master, row);
+
+      var categoryName = contents.applicant.dept || "General";
+      var catSheet = getOrCreateSheet(ss, categoryName);
+      upsertRow(catSheet, row);
+
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", appended: 1 }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    if (contents.action === "bulk_sync" && Array.isArray(contents.rows)) {
+      contents.rows.forEach(function(r) {
+        var rowValues = Object.values(r);
+        upsertRow(master, rowValues);
+        var dept = r["Department"] || "General";
+        var catSheet = getOrCreateSheet(ss, dept);
+        upsertRow(catSheet, rowValues);
+      });
+
+      dedupeSheet(master);
+
+      return ContentService.createTextOutput(JSON.stringify({ status: "success", count: contents.rows.length }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+
+    return ContentService.createTextOutput(JSON.stringify({ status: "ignored" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doGet(e) {
+  return ContentService.createTextOutput(JSON.stringify({
+    status: "online",
+    sheet: "career page data",
+    time: new Date().toISOString()
+  })).setMimeType(ContentService.MimeType.JSON);
+}
+
+function setupSheet() {
+  var ss = getActiveSpreadsheetSafely();
+  if (!ss) return;
+  var master = getOrCreateSheet(ss, "career page data");
+  CATEGORIES.forEach(function(cat) {
+    getOrCreateSheet(ss, cat);
+  });
+  removeDuplicates();
+  Logger.log("✅ Initialized sheets and removed any duplicates!");
+}
+`;
+
 export const ExportsView: React.FC<ExportsViewProps> = ({
   applicants,
   onToast,
@@ -22,6 +292,7 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncedCount, setSyncedCount] = useState<number | null>(null);
   const [showConfig, setShowConfig] = useState(false);
+  const [showCode, setShowCode] = useState(false);
 
   // Load existing webhook connection from DB on mount
   useEffect(() => {
@@ -102,7 +373,7 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
       const data = await res.json();
       if (data.success) {
         setSyncedCount(data.syncedCount);
-        onToast(`Successfully synced ${data.syncedCount} applicants to your Google Sheet!`);
+        onToast(`Synced ${data.syncedCount} applicants to Google Sheet with zero duplicates!`);
       } else {
         onToast("Sync failed: " + (data.error || "Please check your sheet permissions"));
       }
@@ -113,11 +384,18 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
     }
   };
 
+  const copyCode = () => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(APPS_SCRIPT_DEDUPE_CODE);
+      onToast("Deduplicating Apps Script code copied to clipboard!");
+    }
+  };
+
   return (
     <div style={{ maxWidth: "800px" }}>
       <h1>Google Sheet Integration</h1>
       <p className="dsub">
-        One-time connection with your Master Google Sheet. All applicant data continuously syncs in real time across the master sheet and department tabs.
+        One-time connection with your Master Google Sheet (<strong>career page data</strong>). Automatically prevents duplicate entries by updating existing records by Reference ID.
       </p>
 
       {/* Main Connection Status Card */}
@@ -146,16 +424,22 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
                 }}
               />
               <span style={{ fontSize: "14px", fontWeight: 600, color: isConnected ? "var(--good, #1F7A4D)" : "var(--muted)" }}>
-                {isConnected ? "Connected & Continuously Syncing" : "Not Connected"}
+                {isConnected ? "Connected & Auto-Syncing (Zero Duplicates)" : "Not Connected"}
               </span>
             </div>
             <h2 style={{ fontSize: "20px", fontWeight: 600, margin: "0 0 6px 0", color: "var(--ink)" }}>
               Master Sheet: career page data
             </h2>
             <p style={{ margin: 0, fontSize: "14px", color: "var(--muted)", lineHeight: 1.5 }}>
-              {isConnected
-                ? "Every new application is instantly appended to the Master Sheet and its respective category tab (Creative Team, Influencer Relations, etc.) as soon as it arrives."
-                : "Connect your Master Google Sheet once below to activate real-time continuous sync."}
+              <a
+                href="https://docs.google.com/spreadsheets/d/1ppNaYzFK2U3tWVbHICctnVadpfyui131qyyFJkUDJSs/edit"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "var(--accent)", textDecoration: "underline", fontWeight: 500 }}
+              >
+                Open Google Sheet ↗
+              </a>{" "}
+              — Continuous sync appends new candidates and updates existing candidates in place.
             </p>
           </div>
 
@@ -196,10 +480,10 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
             </div>
             <div>
               <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
-                Master Tab
+                Deduplication Mode
               </span>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", fontWeight: 500, color: "var(--ink)" }}>
-                career page data
+              <p style={{ margin: "4px 0 0", fontSize: "14px", fontWeight: 500, color: "var(--good, #1F7A4D)" }}>
+                ✓ Upsert by Ref ID
               </p>
             </div>
             <div>
@@ -223,15 +507,25 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
 
         {/* Toggle to change or reconfigure connection */}
         {isConnected && (
-          <div style={{ marginTop: "18px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <button
-              type="button"
-              className="link small"
-              onClick={() => setShowConfig(!showConfig)}
-              style={{ fontSize: "13px", color: "var(--muted)", textDecoration: "underline", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-            >
-              {showConfig ? "Hide connection settings" : "Change or view webhook URL"}
-            </button>
+          <div style={{ marginTop: "18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
+            <div style={{ display: "flex", gap: "16px" }}>
+              <button
+                type="button"
+                className="link small"
+                onClick={() => setShowCode(!showCode)}
+                style={{ fontSize: "13px", color: "var(--muted)", textDecoration: "underline", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              >
+                {showCode ? "Hide Apps Script code" : "View auto-deduping Apps Script code"}
+              </button>
+              <button
+                type="button"
+                className="link small"
+                onClick={() => setShowConfig(!showConfig)}
+                style={{ fontSize: "13px", color: "var(--muted)", textDecoration: "underline", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+              >
+                {showConfig ? "Hide connection settings" : "Change webhook URL"}
+              </button>
+            </div>
             <button
               type="button"
               className="link small"
@@ -241,6 +535,43 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
             >
               Disconnect sheet
             </button>
+          </div>
+        )}
+
+        {/* Code viewer for updating Apps Script */}
+        {showCode && (
+          <div style={{ marginTop: "16px", paddingTop: "16px", borderTop: "1px solid var(--line)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+              <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--ink)" }}>
+                Updated Google Apps Script (With Auto-Deduplication &amp; Upsert)
+              </span>
+              <button
+                type="button"
+                className="btn ghost sm"
+                onClick={copyCode}
+                style={{ fontSize: "12px", minHeight: "32px", padding: "0 12px" }}
+              >
+                Copy Code
+              </button>
+            </div>
+            <p style={{ margin: "0 0 10px 0", fontSize: "12.5px", color: "var(--muted)" }}>
+              Paste this into your Google Sheet&apos;s <strong>Extensions &gt; Apps Script</strong>, click Save, then select <strong>removeDuplicates</strong> and click <strong>Run</strong> to clean existing duplicate rows immediately!
+            </p>
+            <textarea
+              readOnly
+              value={APPS_SCRIPT_DEDUPE_CODE}
+              style={{
+                width: "100%",
+                height: "180px",
+                fontFamily: "ui-monospace, monospace",
+                fontSize: "12px",
+                padding: "10px",
+                borderRadius: "8px",
+                border: "1px solid var(--line)",
+                background: "var(--soft)",
+                color: "var(--ink)",
+              }}
+            />
           </div>
         )}
 
