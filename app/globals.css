@@ -311,13 +311,13 @@ mark::after {
 }
 
 :root[data-theme="dark"] .hero .ctas .btn.primary {
-  background: #000000;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  color: #ffffff;
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #050608;
 }
 
 :root[data-theme="dark"] .hero .ctas .btn.primary .arr {
-  color: #ffffff;
+  color: #050608;
 }
 
 :root[data-theme="dark"] .hero .ctas .btn.primary:hover {
@@ -328,6 +328,25 @@ mark::after {
 
 :root[data-theme="dark"] .hero .ctas .btn.primary:hover .arr {
   color: #050608 !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero .ctas .btn.primary {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #050608;
+  }
+  :root:not([data-theme="light"]) .hero .ctas .btn.primary .arr {
+    color: #050608;
+  }
+  :root:not([data-theme="light"]) .hero .ctas .btn.primary:hover {
+    background: var(--accent) !important;
+    border-color: var(--accent) !important;
+    color: #050608 !important;
+  }
+  :root:not([data-theme="light"]) .hero .ctas .btn.primary:hover .arr {
+    color: #050608 !important;
+  }
 }
 
 .btn.accent:hover .arr {
