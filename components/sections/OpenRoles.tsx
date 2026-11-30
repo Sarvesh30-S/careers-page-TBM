@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useCallback, useRef } from "react";
+import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { ROLES, DEPTS } from "@/data/data";
 import { Role } from "@/types";
 import { DepartmentFilter } from "@/components/roles/DepartmentFilter";
@@ -37,6 +37,34 @@ export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
   const openRoles = useMemo(() => {
     return ROLES.filter((r) => r.status === "Open");
   }, []);
+
+  // Deep-linking from Indeed or external job boards (e.g. ?role=creative-strategist or ?apply=copywriter)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const roleParam = params.get("role") || params.get("apply") || params.get("job");
+      if (roleParam) {
+        const targetRole = openRoles.find(
+          (r) =>
+            r.id.toLowerCase() === roleParam.toLowerCase() ||
+            r.title.toLowerCase().replace(/[^a-z0-9]/g, "") ===
+              roleParam.toLowerCase().replace(/[^a-z0-9]/g, "")
+        );
+        if (targetRole) {
+          if (params.get("apply") || window.location.hash === "#apply") {
+            setApplyRoleId(targetRole.id);
+            setIsModalOpen(true);
+          } else {
+            setSelectedRole(targetRole);
+            setIsDrawerOpen(true);
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Error parsing role deep link:", e);
+    }
+  }, [openRoles]);
 
   // Department counts for badges
   const roleCounts = useMemo(() => {
