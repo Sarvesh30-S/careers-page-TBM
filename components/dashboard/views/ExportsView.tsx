@@ -82,17 +82,34 @@ function dedupeSheet(sheet) {
   var lastRow = sheet.getLastRow();
   if (lastRow <= 2) return 0;
 
-  var data = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
-  var seen = {};
+  var numCols = Math.min(sheet.getLastColumn(), 37);
+  var data = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
+  var seenRefs = {};
+  var seenSignatures = {};
   var rowsToDelete = [];
 
   for (var i = 0; i < data.length; i++) {
-    var refId = String(data[i][0]).trim();
-    if (!refId) continue;
-    if (seen[refId]) {
-      rowsToDelete.push(i + 2); // Row index is i + 2 (1-based, after header)
+    var row = data[i];
+    var refId = String(row[0] || "").trim();
+    var email = String(row[3] || "").trim().toLowerCase();
+    var phone = String(row[4] || "").replace(/[^0-9]/g, "");
+    var role = String(row[8] || "").trim().toLowerCase();
+
+    // 100% similarity signature: Name + Email + Phone + Role
+    var sig = [String(row[2] || "").trim().toLowerCase(), email, phone, role].join("::");
+
+    var isDupe = false;
+    if (refId && seenRefs[refId]) {
+      isDupe = true;
+    } else if (email && phone && seenSignatures[sig]) {
+      isDupe = true;
+    }
+
+    if (isDupe) {
+      rowsToDelete.push(i + 2); // 1-based index (header is row 1)
     } else {
-      seen[refId] = true;
+      if (refId) seenRefs[refId] = true;
+      if (email && phone) seenSignatures[sig] = true;
     }
   }
 
@@ -105,15 +122,15 @@ function dedupeSheet(sheet) {
 }
 
 /**
- * Upserts a row: if Reference ID (Column A) already exists, updates in place!
- * Otherwise, appends a new row. This guarantees ZERO duplicates.
+ * Upserts a row:
+ * 1. If 100% identical data already exists in the sheet, FILTERS IT OUT (no-op).
+ * 2. If applicant exists with updated fields (e.g. stage changed), updates in place.
+ * 3. If genuinely new applicant, appends row.
  */
 function upsertRow(sheet, rowValues) {
   var refId = String(rowValues[0] || "").trim();
-  if (!refId) {
-    sheet.appendRow(rowValues);
-    return;
-  }
+  var email = String(rowValues[3] || "").trim().toLowerCase();
+  var phone = String(rowValues[4] || "").replace(/[^0-9]/g, "");
 
   var lastRow = sheet.getLastRow();
   if (lastRow <= 1) {
@@ -121,19 +138,53 @@ function upsertRow(sheet, rowValues) {
     return;
   }
 
-  var refRange = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  var numCols = Math.min(sheet.getLastColumn(), rowValues.length);
+  var existingData = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
   var foundRowIndex = -1;
+  var isExact100PctMatch = false;
 
-  for (var i = 0; i < refRange.length; i++) {
-    if (String(refRange[i][0]).trim() === refId) {
+  for (var i = 0; i < existingData.length; i++) {
+    var ex = existingData[i];
+    var exRef = String(ex[0] || "").trim();
+    var exEmail = String(ex[3] || "").trim().toLowerCase();
+    var exPhone = String(ex[4] || "").replace(/[^0-9]/g, "");
+
+    var matchesRef = refId && exRef && refId === exRef;
+    var matchesCandidate = email && phone && exEmail && exPhone && email === exEmail && phone === exPhone;
+
+    if (matchesRef || matchesCandidate) {
       foundRowIndex = i + 2;
+
+      // Check if 100% similar to existing data on the sheet
+      var allMatch = true;
+      for (var c = 0; c < numCols; c++) {
+        // Skip last updated timestamp at col index 36
+        if (c === 36) continue;
+        var v1 = String(ex[c] || "").trim();
+        var v2 = String(rowValues[c] || "").trim();
+        if (v1 !== v2) {
+          allMatch = false;
+          break;
+        }
+      }
+
+      if (allMatch) {
+        isExact100PctMatch = true;
+      }
       break;
     }
   }
 
+  if (isExact100PctMatch) {
+    // 100% duplicate of data already present in sheet -> FILTERED OUT!
+    return;
+  }
+
   if (foundRowIndex > -1) {
+    // Data has updates (e.g. stage or note changed) -> Update existing row in place
     sheet.getRange(foundRowIndex, 1, 1, rowValues.length).setValues([rowValues]);
   } else {
+    // Brand new applicant -> Append to sheet
     sheet.appendRow(rowValues);
   }
 }
@@ -269,6 +320,9 @@ function doPost(e) {
       var categoryName = contents.applicant.dept || "General";
       var catSheet = getOrCreateSheet(ss, categoryName);
       upsertRow(catSheet, row);
+
+      dedupeSheet(master);
+      if (catSheet) dedupeSheet(catSheet);
 
       return ContentService.createTextOutput(JSON.stringify({
         status: "success",

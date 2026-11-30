@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, queryOne } from "@/lib/db";
+import { syncApplicantToGoogleSheets } from "@/lib/googleSheets";
 
 // GET /api/applicants - Fetch applicants with optional filters
 export async function GET(req: NextRequest) {
@@ -119,6 +120,44 @@ export async function PATCH(req: NextRequest) {
     `;
 
     const updated = await queryOne(updateSql, params);
+
+    if (updated) {
+      // Automatically keep Google Sheet in sync with database updates
+      syncApplicantToGoogleSheets({
+        ref: updated.ref,
+        applied_at: updated.applied_at ? new Date(updated.applied_at).toISOString() : new Date().toISOString(),
+        name: updated.name,
+        email: updated.email,
+        phone: updated.phone,
+        city: updated.city,
+        mumbai: updated.mumbai || "Yes",
+        dept: updated.dept || "Creative Team",
+        role_title: updated.role_title || updated.role || "",
+        stage: updated.stage || "New",
+        notice: updated.notice || "30 days",
+        joining: updated.joining || null,
+        buyout: updated.buyout || "No",
+        total_exp: Number(updated.total || 0),
+        rel_exp: Number(updated.rel || 0),
+        ctc: Number(updated.ctc || 0),
+        ectc: Number(updated.ectc || 0),
+        negotiable: updated.negotiable || null,
+        lastco: updated.lastco || null,
+        lastdes: updated.lastdes || null,
+        langs: Array.isArray(updated.langs) ? updated.langs.join(", ") : String(updated.langs || ""),
+        resume_name: updated.resume_name || null,
+        resume_url: updated.resume_url || null,
+        portfolio: updated.portfolio || null,
+        linkedin: updated.linkedin || null,
+        instagram: updated.instagram || null,
+        why: updated.why || null,
+        admire: updated.admire || null,
+        problem: updated.problem || null,
+        source: updated.source || "Website",
+        referral: updated.referral || null,
+        notes: Array.isArray(updated.notes) && updated.notes.length > 0 ? updated.notes[updated.notes.length - 1]?.text : "",
+      }).catch((err) => console.error("Sheet sync error on patch:", err));
+    }
 
     return NextResponse.json({
       success: true,
