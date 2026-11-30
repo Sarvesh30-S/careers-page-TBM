@@ -69,13 +69,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
     }
   }
 
-  const SO: Record<number, string> = {
-    1: "Screening is the choke point. Tighten job posts so fewer wrong-fit people apply.",
-    2: "Check how fast shortlisted people get an interview slot. Days here cost us candidates.",
-    3: "Check interviewers use the scorecard, not gut feel.",
-    4: "Look at offer terms and how fast offers go out.",
-  };
-
   // Dept counts
   const deptMap: Record<string, number> = {};
   scopedApps.forEach((a) => {
@@ -169,17 +162,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           </div>
         </div>
       </div>
-
-      {/* Insight */}
-      {drop > 0 && scopedApps.length > 0 && (
-        <p className="insight">
-          <span className="dot" aria-hidden="true" style={{ marginTop: "8px" }} />
-          <span>
-            <b>So what:</b> {Math.round(worst * 100)}% fall off at{" "}
-            {fun[drop][0].toLowerCase()}. {SO[drop]}
-          </span>
-        </p>
-      )}
     </div>
   );
 };
