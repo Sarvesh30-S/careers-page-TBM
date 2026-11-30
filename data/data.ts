@@ -956,7 +956,7 @@ export const TABNAMES: Record<string, string> = {
   pipeline: "Pipeline",
   roles: "Roles",
   form: "Form builder",
-  exports: "Exports",
+  exports: "Google Sheet",
 };
 
 export const GALLERY: GalleryItem[] = [
