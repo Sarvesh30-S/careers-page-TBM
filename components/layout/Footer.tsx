@@ -199,7 +199,7 @@ export const Footer: React.FC<FooterProps> = ({ onTeamLogin }) => {
           </div>
         </div>
         <div className="fineprint">
-          <span>© TheBoredMonkey. We keep applications for 12 months, then delete them.</span>
+          <span>© TheBoredMonkey</span>
           <a href="#dashboard" className="link" onClick={handleTeamLoginClick}>
             Team login
           </a>
