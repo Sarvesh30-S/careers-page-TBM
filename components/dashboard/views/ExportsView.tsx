@@ -332,8 +332,6 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncedCount, setSyncedCount] = useState<number | null>(null);
-  const [showConfig, setShowConfig] = useState(false);
-  const [showCode, setShowCode] = useState(false);
 
   // Load existing webhook connection from DB on mount
   useEffect(() => {
@@ -370,7 +368,6 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
       if (data.success) {
         setWebhookUrl(inputUrl.trim());
         setIsConnected(true);
-        setShowConfig(false);
         onToast("Google Sheet connected! Continuous sync is active.");
       } else {
         onToast("Connection failed: " + (data.error || "Unknown error"));
@@ -394,7 +391,6 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
       setWebhookUrl("");
       setInputUrl("");
       setIsConnected(false);
-      setShowConfig(true);
       onToast("Google Sheet disconnected.");
     } catch (err: any) {
       onToast("Error disconnecting: " + err.message);
@@ -422,13 +418,6 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
       onToast("Error syncing: " + err.message);
     } finally {
       setIsSyncing(false);
-    }
-  };
-
-  const copyCode = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(APPS_SCRIPT_DEDUPE_CODE);
-      onToast("Deduplicating Apps Script code copied to clipboard!");
     }
   };
 
@@ -640,84 +629,14 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
           </div>
         )}
 
-        {/* Toggle to change or reconfigure connection */}
-        {isConnected && (
-          <div style={{ marginTop: "18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
-            <div style={{ display: "flex", gap: "16px" }}>
-              <button
-                type="button"
-                className="link small"
-                onClick={() => setShowCode(!showCode)}
-                style={{ fontSize: "13px", color: "var(--muted)", textDecoration: "underline", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-              >
-                {showCode ? "Hide Apps Script code" : "View auto-deduping Apps Script code"}
-              </button>
-              <button
-                type="button"
-                className="link small"
-                onClick={() => setShowConfig(!showConfig)}
-                style={{ fontSize: "13px", color: "var(--muted)", textDecoration: "underline", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-              >
-                {showConfig ? "Hide connection settings" : "Change webhook URL"}
-              </button>
-            </div>
-            <button
-              type="button"
-              className="link small"
-              onClick={handleDisconnect}
-              disabled={isSaving}
-              style={{ fontSize: "13px", color: "var(--bad, #b3261e)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-            >
-              Disconnect sheet
-            </button>
-          </div>
-        )}
-
-        {/* Code viewer for updating Apps Script */}
-        {showCode && (
-          <div style={{ marginTop: "16px", paddingTop: "16px", borderTop: "1px solid var(--line)" }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-              <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--ink)" }}>
-                Updated Google Apps Script (With Auto-Deduplication &amp; Upsert)
-              </span>
-              <button
-                type="button"
-                className="btn ghost sm"
-                onClick={copyCode}
-                style={{ fontSize: "12px", minHeight: "32px", padding: "0 12px" }}
-              >
-                Copy Code
-              </button>
-            </div>
-            <p style={{ margin: "0 0 10px 0", fontSize: "12.5px", color: "var(--muted)" }}>
-              Paste this into your Google Sheet&apos;s <strong>Extensions &gt; Apps Script</strong>, click Save, then select <strong>removeDuplicates</strong> and click <strong>Run</strong> to clean existing duplicate rows immediately!
-            </p>
-            <textarea
-              readOnly
-              value={APPS_SCRIPT_DEDUPE_CODE}
-              style={{
-                width: "100%",
-                height: "180px",
-                fontFamily: "ui-monospace, monospace",
-                fontSize: "12px",
-                padding: "10px",
-                borderRadius: "8px",
-                border: "1px solid var(--line)",
-                background: "var(--soft)",
-                color: "var(--ink)",
-              }}
-            />
-          </div>
-        )}
-
-        {/* Connection Setup / Edit Form */}
-        {(!isConnected || showConfig) && (
+        {/* Connection Setup Form - only displayed when not yet connected */}
+        {!isConnected && (
           <form
             onSubmit={handleConnect}
             style={{
-              marginTop: isConnected ? "16px" : "24px",
-              paddingTop: isConnected ? "16px" : "0",
-              borderTop: isConnected ? "1px solid var(--line)" : "none",
+              marginTop: "24px",
+              paddingTop: "20px",
+              borderTop: "1px solid var(--line)",
             }}
           >
             <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "var(--ink)", marginBottom: "8px" }}>
@@ -747,7 +666,7 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
                 disabled={isSaving}
                 style={{ minHeight: "38px" }}
               >
-                {isSaving ? "Connecting..." : isConnected ? "Update Webhook" : "Connect Sheet"}
+                {isSaving ? "Connecting..." : "Connect Sheet"}
               </button>
             </div>
             <p style={{ margin: "8px 0 0", fontSize: "12.5px", color: "var(--muted)" }}>
