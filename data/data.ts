@@ -964,12 +964,33 @@ export const GALLERY: GalleryItem[] = [
     src: "assets/team-1800.jpg",
     srcset: "assets/team-900.jpg 900w, assets/team-1800.jpg 1800w",
     alt: "About forty members of the TBM team sitting together on the steps of a white colonnaded building, smiling, many in sunglasses.",
+    position: "50% 62%",
   },
-  { src: "", alt: "" },
-  { src: "", alt: "" },
-  { src: "", alt: "" },
-  { src: "", alt: "" },
-  { src: "", alt: "" },
+  {
+    src: "assets/team-hall.jpg",
+    alt: "The entire TBM team gathered together in a spacious lounge, sitting on sofas and the floor, cheering and making hand signs.",
+    position: "50% 50%",
+  },
+  {
+    src: "assets/team-festive.jpg",
+    alt: "TBM team members in festive ethnic attire, sarees, and sunglasses, celebrating in the decorated Lower Parel office.",
+    position: "50% 35%",
+  },
+  {
+    src: "assets/team-party.jpg",
+    alt: "Team members taking a fun group selfie in the office lounge in front of TheBoredMonkey yellow wall branding.",
+    position: "50% 30%",
+  },
+  {
+    src: "assets/team-turf.jpg",
+    alt: "TBM team on an outdoor sports turf holding a cricket bat after a team match, smiling under the floodlights.",
+    position: "50% 25%",
+  },
+  {
+    src: "assets/team-lounge.jpg",
+    alt: "The team celebrating together in the office lounge with holiday tinsel decorations, sitting on couches and floor cushions.",
+    position: "50% 45%",
+  },
 ];
 
 export const BRANDS: BrandItem[] = [

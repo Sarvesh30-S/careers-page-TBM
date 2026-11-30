@@ -185,6 +185,7 @@ export interface GalleryItem {
   src: string;
   srcset?: string;
   alt: string;
+  position?: string;
 }
 
 export interface BrandItem {

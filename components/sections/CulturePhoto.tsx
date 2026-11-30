@@ -162,6 +162,7 @@ export default function CulturePhoto() {
                 height={1350}
                 loading={i === 0 ? undefined : "lazy"}
                 decoding="async"
+                style={g.position ? { objectPosition: g.position } : undefined}
               />
             </figure>
           ) : (
