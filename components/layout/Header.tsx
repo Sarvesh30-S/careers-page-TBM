@@ -32,6 +32,9 @@ export default function Header() {
               <Link href="#life">TBM Tribe</Link>
             </li>
             <li>
+              <Link href="#think">How we think</Link>
+            </li>
+            <li>
               <Link href="#values">Core values</Link>
             </li>
             <li>
