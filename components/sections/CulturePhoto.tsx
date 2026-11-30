@@ -176,7 +176,7 @@ export default function CulturePhoto() {
       </div>
 
       <div className="caption">
-        <span id="life-k">TBM&apos;s Tribe</span>
+        <span id="life-k">TBM Tribe</span>
         <div className="gctl">
           <span className="small muted gcount" id="gcount">
             {currentIndex + 1} / {GALLERY.length}

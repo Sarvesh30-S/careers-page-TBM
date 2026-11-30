@@ -104,7 +104,7 @@ export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
           <div>
             <p className="kicker">Join our tribe</p>
             <h2 id="roles-h" className="sec-h">
-              Be a part of TBM&apos;s Tribe
+              Be a part of TBM Tribe
             </h2>
           </div>
           <label className="search">

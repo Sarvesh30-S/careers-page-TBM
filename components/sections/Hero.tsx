@@ -171,9 +171,6 @@ export default function Hero({ isReady = false, onTypingComplete }: HeroProps) {
             <span className="btn-text">View openings</span>
             <span className="arr" aria-hidden="true">→</span>
           </Link>
-          <Link className="btn ghost" href="#think">
-            See how we think
-          </Link>
         </div>
       </div>
 
