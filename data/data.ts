@@ -979,12 +979,12 @@ export const GALLERY: GalleryItem[] = [
   {
     src: "assets/team-party.jpg",
     alt: "Team members taking a fun group selfie in the office lounge in front of TheBoredMonkey yellow wall branding.",
-    position: "50% 30%",
+    position: "50% 60%",
   },
   {
     src: "assets/team-turf.jpg",
     alt: "TBM team on an outdoor sports turf holding a cricket bat after a team match, smiling under the floodlights.",
-    position: "50% 25%",
+    position: "50% 55%",
   },
   {
     src: "assets/team-lounge.jpg",
