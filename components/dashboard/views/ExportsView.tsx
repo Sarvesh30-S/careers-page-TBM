@@ -279,14 +279,30 @@ function doPost(e) {
 
     if (contents.action === "bulk_sync" && Array.isArray(contents.rows)) {
       contents.rows.forEach(function(r) {
-        var rowValues = Object.values(r);
+        var rowValues = HEADERS.map(function(h) {
+          var val = r[h];
+          return val === null || val === undefined ? "" : val;
+        });
+
+        var resumeUrl = r["Resume File URL"] || "";
+        var resumeName = r["Resume File Name"] || "";
+        if (resumeUrl && resumeName && resumeName !== "No file") {
+          rowValues[21] = '=HYPERLINK("' + resumeUrl + '", "' + resumeName.replace(/"/g, '""') + '")';
+        }
+
         upsertRow(master, rowValues);
         var dept = r["Department"] || "General";
-        var catSheet = getOrCreateSheet(ss, dept);
-        upsertRow(catSheet, rowValues);
+        if (dept) {
+          var catSheet = getOrCreateSheet(ss, dept);
+          upsertRow(catSheet, rowValues);
+        }
       });
 
-      dedupeSheet(master);
+      // Automatically clean up all existing duplicate rows across all tabs
+      var allSheets = ss.getSheets();
+      for (var s = 0; s < allSheets.length; s++) {
+        dedupeSheet(allSheets[s]);
+      }
 
       return ContentService.createTextOutput(JSON.stringify({ status: "success", count: contents.rows.length }))
         .setMimeType(ContentService.MimeType.JSON);
