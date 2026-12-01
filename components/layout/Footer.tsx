@@ -18,7 +18,7 @@ export const Footer: React.FC<FooterProps> = ({ onTeamLogin }) => {
   };
 
   return (
-    <footer>
+    <footer id="contact" style={{ scrollMarginTop: "68px" }}>
       <div className="wrap">
         <div className="grid">
           <h2>Don&apos;t see your role? Tell us a problem you&apos;d love to own.</h2>

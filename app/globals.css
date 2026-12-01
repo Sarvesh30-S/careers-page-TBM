@@ -555,7 +555,7 @@ input:focus, select:focus, textarea:focus {
   .nav ul {
     gap: 16px;
   }
-  .nav ul li:not(:last-child) {
+  .nav ul li:not(.nav-roles) {
     display: none;
   }
   .hero .row {

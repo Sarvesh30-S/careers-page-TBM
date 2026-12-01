@@ -37,8 +37,11 @@ export default function Header() {
             <li>
               <Link href="#values">Core values</Link>
             </li>
-            <li>
+            <li className="nav-roles">
               <Link href="#roles">Open roles</Link>
+            </li>
+            <li>
+              <Link href="#contact">Contacts</Link>
             </li>
           </ul>
         </nav>
