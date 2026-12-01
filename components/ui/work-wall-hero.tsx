@@ -172,13 +172,13 @@ export default function WorkWallHero({
         vel *= Math.pow(0.04, dt)
       }
       const cardH = H
-      const R = Math.max(W * 0.5, 420)
-      const gap = cardH * 0.05
-      const hOf = (wk: WallWork) => cardH * (wk.h > wk.w ? 0.96 : 0.84)
+      const R = Math.max(W * 0.85, 520)
+      const gap = cardH * 0.045
+      const hOf = (wk: WallWork) => cardH * (wk.h > wk.w ? 0.92 : 0.80)
       const widths = works.map((wk) => (hOf(wk) * wk.w) / wk.h)
       const angles = layout(widths, R, gap, spin)
-      const back = R * 0.15
-      const LIM = 2.05
+      const back = R * 1.12
+      const LIM = 1.32
       const unfold = reduced
         ? 1
         : wallOnly
@@ -190,7 +190,7 @@ export default function WorkWallHero({
         const a = angles[i]
         const w = widths[i], h = hOf(wk)
         const reach = Math.abs(a) / LIM
-        const fadeEdge = Math.max(0, Math.min(1, (LIM - Math.abs(a)) / 0.22))
+        const fadeEdge = Math.max(0, Math.min(1, (LIM - Math.abs(a)) / 0.16))
         const appear = Math.max(0, Math.min(1, (unfold * 1.1 - reach) / 0.12))
         const o = fadeEdge * appear
         el.style.width = w + "px"
@@ -198,7 +198,7 @@ export default function WorkWallHero({
         el.style.opacity = o.toFixed(3)
         el.style.visibility = o < 0.01 ? "hidden" : "visible"
         el.style.transform =
-          "translate3d(" + (-w / 2).toFixed(1) + "px," + (-h / 2).toFixed(1) + "px,0) translateZ(" + (-back).toFixed(1) + "px) rotateY(" + a.toFixed(4) + "rad) translateZ(" + (-R * (1 + 0.25 * (1 - appear))).toFixed(1) + "px)"
+          "translate3d(" + (-w / 2).toFixed(1) + "px," + (-h / 2).toFixed(1) + "px,0) translateZ(" + (-back).toFixed(1) + "px) rotateY(" + a.toFixed(4) + "rad) translateZ(" + (R * (1 - 0.25 * (1 - appear))).toFixed(1) + "px)"
       })
       const settling = Math.abs(vel) > 0.0005 || unfold < 1
       if (visible && (!reduced || settling || drag)) raf = requestAnimationFrame(frame)
@@ -214,6 +214,45 @@ export default function WorkWallHero({
       vel = (dx / R) * 60
     }
     const up = () => { drag = false; kick() }
+    let lastScrollY = window.scrollY
+    const onScroll = () => {
+      const sy = window.scrollY
+      const dy = sy - lastScrollY
+      lastScrollY = sy
+      if (!dy) return
+      const rect = root.getBoundingClientRect()
+      const near = rect.bottom > -200 && rect.top < window.innerHeight + 250
+      if (!near) return
+      const R = Math.max(W * 0.85, 520)
+      const dir = drift >= 0 ? 1 : -1
+      vel = Math.min(2.4, vel + dir * (Math.abs(dy) / R) * 1.35)
+      kick()
+    }
+    const isInPhotoBand = (cx: number, cy: number) => {
+      let minL = Infinity, maxR = -Infinity, minT = Infinity, maxB = -Infinity
+      for (const el of cardRefs.current) {
+        if (!el || el.style.visibility === "hidden") continue
+        const face = el.firstElementChild as HTMLElement | null
+        const r = (face ?? el).getBoundingClientRect()
+        if (r.width < 2 || r.height < 2) continue
+        if (r.left < minL) minL = r.left
+        if (r.right > maxR) maxR = r.right
+        if (r.top < minT) minT = r.top
+        if (r.bottom > maxB) maxB = r.bottom
+      }
+      return cx >= minL && cx <= maxR && cy >= minT && cy <= maxB
+    }
+    const onWheel = (e: WheelEvent) => {
+      if (!isInPhotoBand(e.clientX, e.clientY)) return
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
+      if (!delta) return
+      e.preventDefault()
+      e.stopPropagation()
+      const R = Math.max(W * 0.85, 520)
+      const dir = drift >= 0 ? 1 : -1
+      vel = Math.max(-3, Math.min(3, vel + dir * (delta / R) * 2.2))
+      kick()
+    }
     const io = new IntersectionObserver(
       ([en]) => {
         visible = en.isIntersecting
@@ -228,6 +267,8 @@ export default function WorkWallHero({
     stage.addEventListener("pointermove", move)
     stage.addEventListener("pointerup", up)
     stage.addEventListener("pointercancel", up)
+    stage.addEventListener("wheel", onWheel, { passive: false })
+    window.addEventListener("scroll", onScroll, { passive: true })
     // Wall-only waits for the observer to report it on screen before the first frame.
     if (wallOnly) visible = false
     else kick()
@@ -235,6 +276,8 @@ export default function WorkWallHero({
       ro.disconnect()
       io.disconnect()
       document.removeEventListener("visibilitychange", onVis)
+      stage.removeEventListener("wheel", onWheel)
+      window.removeEventListener("scroll", onScroll)
       stage.removeEventListener("pointerdown", down)
       stage.removeEventListener("pointermove", move)
       stage.removeEventListener("pointerup", up)
@@ -251,7 +294,7 @@ export default function WorkWallHero({
     "--wwh-muted": "color-mix(in oklab, " + ink + " 70%, " + background + ")",
     "--wwh-wt": wallOnly ? "0px" : "calc(11cqh + 24px + clamp(28px, min(4.6cqw, 7cqh), 74px) * 2.3)",
     "--wwh-wh": wallOnly ? "100cqh" : "min(40cqh, 46cqw)",
-    "--wwh-per": "max(760px, 92cqw)",
+    "--wwh-per": "max(900px, 110cqw)",
     "--wwh-r": "10px",
   } as React.CSSProperties
 

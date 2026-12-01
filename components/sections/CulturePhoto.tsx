@@ -21,9 +21,13 @@ export default function CulturePhoto() {
   }, []);
 
   return (
-    <section id="life" aria-labelledby="life-k" style={{ width: "100%" }}>
+    <section
+      id="life"
+      aria-labelledby="life-k"
+      style={{ width: "100%", marginBottom: "-72px" }}
+    >
       <div className="wrap">
-        <div className="caption" style={{ marginTop: 0, marginBottom: 16 }}>
+        <div className="caption" style={{ marginTop: 0, marginBottom: 8 }}>
           <span id="life-k">Life at TBM</span>
         </div>
       </div>
@@ -32,8 +36,8 @@ export default function CulturePhoto() {
         variant="wall"
         works={works}
         background="transparent"
-        drift={2.2}
-        height="clamp(400px, 56svh, 540px)"
+        drift={5.5}
+        height="clamp(370px, 48svh, 450px)"
         wallLabel="Team photos from life at The Brand Monk. Drag to spin."
       />
     </section>

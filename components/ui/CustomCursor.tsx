@@ -21,103 +21,144 @@ export const CustomCursor: React.FC = () => {
 
     let mouseX = -100;
     let mouseY = -100;
-    let cursorX = -100;
-    let cursorY = -100;
-    let targetScale = 1;
+    let dotX = -100;
+    let dotY = -100;
+    let ringX = -100;
+    let ringY = -100;
     let currentScale = 1;
-    let dotTargetScale = 1;
     let currentDotScale = 1;
     let isVisible = false;
     let isOverInput = false;
     let isMouseDown = false;
     let isInteractive = false;
-    let rafId: number;
+    let prevShow: boolean | null = null;
+    let prevInteractive: boolean | null = null;
+    let lastTarget: EventTarget | null = null;
+    let rafId = 0;
+    let lastTime = 0;
 
-    const onMouseMove = (e: MouseEvent) => {
+    const wake = () => {
+      if (!rafId) {
+        lastTime = 0;
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
       if (!isVisible) {
-        cursorX = e.clientX;
-        cursorY = e.clientY;
+        dotX = ringX = e.clientX;
+        dotY = ringY = e.clientY;
         isVisible = true;
       }
       mouseX = e.clientX;
       mouseY = e.clientY;
 
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
+      if (e.target !== lastTarget) {
+        lastTarget = e.target;
+        const target = e.target as HTMLElement | null;
+        if (target && typeof target.closest === "function") {
+          isInteractive = !!target.closest(
+            'a, button, [role="button"], .btn, .chip, .rolerow, .link, .qopt, select, summary, [data-interactive]'
+          );
+          isOverInput = !!target.closest('input, textarea, [contenteditable="true"]');
+        } else {
+          isInteractive = false;
+          isOverInput = false;
+        }
+      }
 
-      // Check if hovering interactive controls
-      isInteractive = !!target.closest(
-        'a, button, [role="button"], .btn, .chip, .rolerow, .link, .qopt, select, summary, [data-interactive]'
-      );
-
-      // Check if over text inputs where native I-beam text cursor is preferred
-      isOverInput = !!target.closest('input, textarea, [contenteditable="true"]');
+      wake();
     };
 
-    const onMouseDown = () => {
+    const onPointerDown = () => {
       isMouseDown = true;
+      wake();
     };
 
-    const onMouseUp = () => {
+    const onPointerUp = () => {
       isMouseDown = false;
+      wake();
     };
 
     const onMouseLeave = () => {
       isVisible = false;
+      wake();
     };
 
     const onMouseEnter = () => {
       isVisible = true;
+      wake();
     };
 
-    window.addEventListener("mousemove", onMouseMove, { passive: true });
-    window.addEventListener("mousedown", onMouseDown, { passive: true });
-    window.addEventListener("mouseup", onMouseUp, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", onPointerDown, { passive: true });
+    window.addEventListener("pointerup", onPointerUp, { passive: true });
     document.documentElement.addEventListener("mouseleave", onMouseLeave);
     document.documentElement.addEventListener("mouseenter", onMouseEnter);
 
-    const animate = () => {
-      // Both ring and inside dot smoothly trail behind the default cursor with a ~0.5s graceful delay
-      const ease = 0.08;
-      cursorX += (mouseX - cursorX) * ease;
-      cursorY += (mouseY - cursorY) * ease;
+    const animate = (now: number) => {
+      rafId = 0;
+      const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 1 / 60;
+      lastTime = now;
 
-      targetScale = isMouseDown ? 0.85 : isInteractive ? 1.35 : 1;
-      currentScale += (targetScale - currentScale) * 0.15;
+      // Frame-rate independent exponential smoothing:
+      // Dot snaps almost immediately; ring trails smoothly without feeling sluggish.
+      const dotFactor = 1 - Math.exp(-42 * dt);
+      const ringFactor = 1 - Math.exp(-16 * dt);
+      const scaleFactor = 1 - Math.exp(-18 * dt);
 
-      dotTargetScale = isMouseDown ? 0.75 : isInteractive ? 1.2 : 1;
-      currentDotScale += (dotTargetScale - currentDotScale) * 0.18;
+      dotX += (mouseX - dotX) * dotFactor;
+      dotY += (mouseY - dotY) * dotFactor;
+      ringX += (mouseX - ringX) * ringFactor;
+      ringY += (mouseY - ringY) * ringFactor;
+
+      const targetScale = isMouseDown ? 0.85 : isInteractive ? 1.35 : 1;
+      currentScale += (targetScale - currentScale) * scaleFactor;
+
+      const dotTargetScale = isMouseDown ? 0.75 : isInteractive ? 1.2 : 1;
+      currentDotScale += (dotTargetScale - currentDotScale) * scaleFactor;
 
       const show = isVisible && !isOverInput;
 
       if (dotRef.current) {
-        // Dot is 4px, centered at (cursorX - 2, cursorY - 2)
-        dotRef.current.style.transform = `translate3d(${cursorX - 2}px, ${cursorY - 2}px, 0) scale(${currentDotScale})`;
-        dotRef.current.style.opacity = show ? "1" : "0";
-      }
-
-      if (ringRef.current) {
-        // Ring is 36px, centered at (cursorX - 18, cursorY - 18)
-        ringRef.current.style.transform = `translate3d(${cursorX - 18}px, ${cursorY - 18}px, 0) scale(${currentScale})`;
-        ringRef.current.style.opacity = show ? (isInteractive ? "0.85" : "0.55") : "0";
-        if (isInteractive) {
-          ringRef.current.classList.add("hovered");
-        } else {
-          ringRef.current.classList.remove("hovered");
+        dotRef.current.style.transform = `translate3d(${(dotX - 2).toFixed(2)}px, ${(dotY - 2).toFixed(2)}px, 0) scale(${currentDotScale.toFixed(3)})`;
+        if (prevShow !== show) {
+          dotRef.current.style.opacity = show ? "1" : "0";
         }
       }
 
-      rafId = requestAnimationFrame(animate);
+      if (ringRef.current) {
+        ringRef.current.style.transform = `translate3d(${(ringX - 18).toFixed(2)}px, ${(ringY - 18).toFixed(2)}px, 0) scale(${currentScale.toFixed(3)})`;
+        if (prevShow !== show || prevInteractive !== isInteractive) {
+          ringRef.current.style.opacity = show ? (isInteractive ? "0.85" : "0.55") : "0";
+        }
+        if (prevInteractive !== isInteractive) {
+          ringRef.current.classList.toggle("hovered", isInteractive);
+        }
+      }
+
+      prevShow = show;
+      prevInteractive = isInteractive;
+
+      const settled =
+        Math.abs(mouseX - dotX) < 0.05 &&
+        Math.abs(mouseY - dotY) < 0.05 &&
+        Math.abs(mouseX - ringX) < 0.05 &&
+        Math.abs(mouseY - ringY) < 0.05 &&
+        Math.abs(targetScale - currentScale) < 0.002 &&
+        Math.abs(dotTargetScale - currentDotScale) < 0.002;
+
+      if (isVisible && !settled) {
+        rafId = requestAnimationFrame(animate);
+      }
     };
 
-    rafId = requestAnimationFrame(animate);
-
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafId) cancelAnimationFrame(rafId);
       document.body.classList.remove("has-custom-cursor");
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mousedown", onMouseDown);
-      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("pointerup", onPointerUp);
       document.documentElement.removeEventListener("mouseleave", onMouseLeave);
       document.documentElement.removeEventListener("mouseenter", onMouseEnter);
     };
