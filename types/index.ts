@@ -186,6 +186,11 @@ export interface GalleryItem {
   srcset?: string;
   alt: string;
   position?: string;
+  /** Short caption shown under the print. */
+  label?: string;
+  /** Intrinsic pixel size of `src`, so the photo is laid out uncropped. */
+  width?: number;
+  height?: number;
 }
 
 export interface BrandItem {

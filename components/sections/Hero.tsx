@@ -1,161 +1,106 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
+import { StrokeDrawType } from "@/components/ui/stroke-draw-type";
 
 const LINE1 = "Curiosity gets you hired.";
 const LINE2 = "Courage gets you heard.";
-const WORD = "Courage";
 
 interface HeroProps {
   isReady?: boolean;
   onTypingComplete?: () => void;
 }
 
-export default function Hero({ isReady = false, onTypingComplete }: HeroProps) {
-  const [mounted, setMounted] = useState(false);
-  const [line1, setLine1] = useState("");
-  const [line2, setLine2] = useState("");
-  const [isLine1Done, setIsLine1Done] = useState(false);
-  const [isTypingComplete, setIsTypingComplete] = useState(false);
-  const [isLineDrawn, setIsLineDrawn] = useState(false);
+export default function Hero({ onTypingComplete }: HeroProps) {
   const hasFinishedRef = useRef(false);
 
   useEffect(() => {
-    setMounted(true);
-
     // If reduced motion is preferred or hash is #dashboard, complete immediately
     if (
       typeof window !== "undefined" &&
       (window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
         window.location.hash === "#dashboard")
     ) {
-      setLine1(LINE1);
-      setLine2(LINE2);
-      setIsLine1Done(true);
-      setIsTypingComplete(true);
-      setIsLineDrawn(true);
       hasFinishedRef.current = true;
       onTypingComplete?.();
       return;
     }
 
-    // Scroll to top on initial page load so typing is fully visible
+    // Scroll to top on initial page load so animation is fully visible
     if (typeof window !== "undefined" && window.location.hash !== "#dashboard") {
       window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
 
-    let l1 = 0;
-    let l2 = 0;
-    let timer: NodeJS.Timeout;
-    let lineTimer: NodeJS.Timeout;
-    let readyTimer: NodeJS.Timeout;
-
-    const finishTyping = () => {
+    const completeReveal = () => {
       if (hasFinishedRef.current) return;
       hasFinishedRef.current = true;
-      setLine1(LINE1);
-      setLine2(LINE2);
-      setIsLine1Done(true);
-      setIsTypingComplete(true);
-
-      // Sequence:
-      // 1. Brief settle after typing completes (140ms)
-      // 2. Yellow line glides smoothly under "Courage"
-      // 3. Choreographed page reveal
-      lineTimer = setTimeout(() => {
-        setIsLineDrawn(true);
-        readyTimer = setTimeout(() => {
-          onTypingComplete?.();
-        }, 650);
-      }, 140);
-    };
-
-    // Allow user to click anywhere or press any key to skip typing
-    const handleSkip = () => {
-      if (hasFinishedRef.current) return;
-      hasFinishedRef.current = true;
-      clearTimeout(timer);
-      setLine1(LINE1);
-      setLine2(LINE2);
-      setIsLine1Done(true);
-      setIsTypingComplete(true);
-      setIsLineDrawn(true);
       onTypingComplete?.();
     };
-    window.addEventListener("click", handleSkip, { once: true });
-    window.addEventListener("keydown", handleSkip, { once: true });
 
-    // Step 1: Type "Curiosity gets you hired." with smooth rhythmic pacing
-    function stepLine1() {
-      if (hasFinishedRef.current) return;
-      if (l1 < LINE1.length) {
-        l1++;
-        setLine1(LINE1.slice(0, l1));
-        timer = setTimeout(stepLine1, 42);
-      } else {
-        setIsLine1Done(true);
-        // Natural breath pause after first sentence
-        timer = setTimeout(stepLine2, 240);
-      }
-    }
+    // Reveal the rest of the page as the stroke draw & liquid fill settle
+    const readyTimer = setTimeout(completeReveal, 2100);
 
-    // Step 2: Type "Courage gets you heard."
-    function stepLine2() {
-      if (hasFinishedRef.current) return;
-      if (l2 < LINE2.length) {
-        l2++;
-        setLine2(LINE2.slice(0, l2));
-        timer = setTimeout(stepLine2, 42);
-      } else {
-        finishTyping();
-      }
-    }
-
-    // Small delay before starting typewriter
-    timer = setTimeout(stepLine1, 160);
+    // Allow user to click anywhere or press any key to skip intro lock immediately
+    window.addEventListener("click", completeReveal, { once: true });
+    window.addEventListener("keydown", completeReveal, { once: true });
 
     return () => {
-      clearTimeout(timer);
-      clearTimeout(lineTimer);
       clearTimeout(readyTimer);
-      window.removeEventListener("click", handleSkip);
-      window.removeEventListener("keydown", handleSkip);
+      window.removeEventListener("click", completeReveal);
+      window.removeEventListener("keydown", completeReveal);
     };
   }, [onTypingComplete]);
-
-  // Determine displayed text (starts empty so typewriter begins cleanly from first letter)
-  const displayLine1 = line1;
-  const displayLine2 = line2;
 
   return (
     <section className="hero wrap" id="top">
       <h1
         className="kin"
-        aria-label="Curiosity gets you hired. Courage gets you heard."
+        aria-label={`${LINE1} ${LINE2}`}
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 0,
+          marginLeft: "-0.085em",
+        }}
       >
-        <span className="ln" suppressHydrationWarning>
-          {displayLine1}
-          {mounted && !isLine1Done && (
-            <span className="type-cursor" aria-hidden="true" />
-          )}
-        </span>{" "}
-        <span className="ln" suppressHydrationWarning>
-          {displayLine2.length <= WORD.length ? (
-            <mark className={isLineDrawn ? "draw active" : "draw"}>
-              {displayLine2}
-            </mark>
-          ) : (
-            <>
-              <mark className={isLineDrawn ? "draw active" : "draw"}>
-                {WORD}
-              </mark>
-              {displayLine2.slice(WORD.length)}
-            </>
-          )}
-          {mounted && isLine1Done && !isTypingComplete && (
-            <span className="type-cursor" aria-hidden="true" />
-          )}
+        <StrokeDrawType
+          text={LINE1}
+          trigger="mount"
+          duration={1.05}
+          stagger={0.042}
+          delay={0.08}
+          strokeWidth={1.6}
+          fontSize={96}
+          fontWeight={600}
+          fontFamily="var(--display)"
+          letterSpacing={-0.035}
+          color="var(--ink)"
+          fillColor="var(--ink)"
+          accentColor="var(--accent)"
+          glow={false}
+          drainOnHover
+          hollowAccentOnHover
+        />
+        <span style={{ display: "block", marginTop: "-0.24em" }}>
+          <StrokeDrawType
+            text={LINE2}
+            trigger="mount"
+            duration={1.05}
+            stagger={0.042}
+            delay={0.75}
+            strokeWidth={1.6}
+            fontSize={96}
+            fontWeight={600}
+            fontFamily="var(--display)"
+            letterSpacing={-0.035}
+            color="var(--ink)"
+            fillColor="var(--ink)"
+            accentColor="var(--accent)"
+            glow={false}
+            drainOnHover
+            hollowAccentOnHover
+          />
         </span>
       </h1>
 

@@ -32,7 +32,7 @@ export default function BrandMarquee() {
                       alt={b.name}
                       src={toCareerAsset(b.logo)}
                       className="brand-logo light-mode-logo"
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                     />
                     <img
@@ -40,7 +40,7 @@ export default function BrandMarquee() {
                       src={toCareerAsset(darkLogo)}
                       className="brand-logo dark-mode-logo"
                       aria-hidden="true"
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                     />
                   </a>
@@ -64,7 +64,7 @@ export default function BrandMarquee() {
                       alt=""
                       src={toCareerAsset(b.logo)}
                       className="brand-logo light-mode-logo"
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                     />
                     <img
@@ -72,7 +72,7 @@ export default function BrandMarquee() {
                       src={toCareerAsset(darkLogo)}
                       className="brand-logo dark-mode-logo"
                       aria-hidden="true"
-                      loading="lazy"
+                      loading="eager"
                       decoding="async"
                     />
                   </a>
