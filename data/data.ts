@@ -1113,6 +1113,22 @@ export const GALLERY: GalleryItem[] = [
     alt: "Eleven TBM teammates standing shoulder-to-shoulder smiling under warm patio lights at a team dinner.",
     position: "50% 45%",
   },
+  {
+    src: "assets/team-moment-7.jpg",
+    width: 1200,
+    height: 1600,
+    label: "Christmas tree",
+    alt: "Two TBM teammates smiling beside the decorated Christmas tree and gifts in front of TheBoredMonkey yellow logo wall.",
+    position: "50% 45%",
+  },
+  {
+    src: "assets/team-moment-6.jpg",
+    width: 1600,
+    height: 1200,
+    label: "Onam group",
+    alt: "Nine TBM teammates in traditional festive attire and sarees smiling together in the marigold-decorated office.",
+    position: "50% 40%",
+  },
 ];
 
 export const BRANDS: BrandItem[] = [
