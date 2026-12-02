@@ -15,6 +15,18 @@ export default function CulturePhoto() {
       h: g.height ?? 3,
       title: g.alt,
     }));
+    // Ensure strict alternating landscape/portrait across the loop seam too.
+    if (photos.length > 2) {
+      const firstIsL = photos[0].w > photos[0].h;
+      const lastIsL = photos[photos.length - 1].w > photos[photos.length - 1].h;
+      if (firstIsL === lastIsL) {
+        const mid = Math.floor(photos.length / 2);
+        const filler =
+          photos.find((p, idx) => idx >= mid && (p.w > p.h) !== firstIsL) ??
+          photos.find((p) => (p.w > p.h) !== firstIsL);
+        if (filler) photos.push(filler);
+      }
+    }
     // Two laps round the cylinder, so on very wide screens the loop's seam
     // always falls out of sight.
     return [...photos, ...photos];

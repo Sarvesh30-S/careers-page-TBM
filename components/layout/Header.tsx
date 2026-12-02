@@ -1,5 +1,17 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
+import { TextReveal } from "@/components/ui/cascade-text";
+
+const NAV_ITEMS = [
+  { href: "#top", label: "Careers" },
+  { href: "#life", label: "TBM Tribe" },
+  { href: "#think", label: "How we think" },
+  { href: "#values", label: "Core values" },
+  { href: "#roles", label: "Open roles", className: "nav-roles" },
+  { href: "#contact", label: "Contacts" },
+];
 
 export default function Header() {
   return (
@@ -25,24 +37,21 @@ export default function Header() {
 
         <nav aria-label="Main">
           <ul>
-            <li>
-              <Link href="#top">Careers</Link>
-            </li>
-            <li>
-              <Link href="#life">TBM Tribe</Link>
-            </li>
-            <li>
-              <Link href="#think">How we think</Link>
-            </li>
-            <li>
-              <Link href="#values">Core values</Link>
-            </li>
-            <li className="nav-roles">
-              <Link href="#roles">Open roles</Link>
-            </li>
-            <li>
-              <Link href="#contact">Contacts</Link>
-            </li>
+            {NAV_ITEMS.map((item) => (
+              <li key={item.href} className={item.className}>
+                <TextReveal
+                  as={Link}
+                  href={item.href}
+                  text={item.label}
+                  fontSize="15px"
+                  color="var(--muted)"
+                  hoverColor="var(--ink)"
+                  staggerDelay={20}
+                  duration={220}
+                  style={{ padding: "2px 0", lineHeight: 1.2 }}
+                />
+              </li>
+            ))}
           </ul>
         </nav>
       </div>

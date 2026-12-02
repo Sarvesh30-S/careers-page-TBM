@@ -73,6 +73,9 @@ const TextReveal = React.memo(function TextReveal({
     rootProps.href = href ?? "#";
     if (target) rootProps.target = target;
     if (target === "_blank") rootProps.rel = "noopener noreferrer";
+  } else if (href !== undefined) {
+    rootProps.href = href;
+    if (target) rootProps.target = target;
   }
 
   return (
