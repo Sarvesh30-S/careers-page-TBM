@@ -319,7 +319,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
 
       return "";
     },
-    []
+    [roles, portfolioMode, portfolioFile]
   );
 
   // Field change handler
