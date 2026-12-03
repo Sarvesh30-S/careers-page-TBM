@@ -56,7 +56,9 @@ export default function RootLayout({
     if ('scrollRestoration' in history) {
       history.scrollRestoration = 'manual';
     }
-    if (window.location.hash && window.location.hash !== '#dashboard') {
+    if (window.location.hash === '#dashboard') {
+      document.documentElement.classList.add('is-dash');
+    } else if (window.location.hash) {
       history.replaceState(null, '', window.location.pathname + window.location.search);
     }
     window.scrollTo(0, 0);

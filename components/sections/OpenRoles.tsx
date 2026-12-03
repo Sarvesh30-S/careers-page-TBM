@@ -23,6 +23,8 @@ interface OpenRolesProps {
 }
 
 export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
+  const [allRoles, setAllRoles] = useState<Role[]>(ROLES);
+  const [departments, setDepartments] = useState<string[]>([...DEPTS]);
   const [selectedDept, setSelectedDept] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
@@ -42,10 +44,95 @@ export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
     }, 2400);
   }, []);
 
+  // Sync roles from live DB API, localStorage, and dashboard updates
+  useEffect(() => {
+    let active = true;
+    try {
+      const raw = localStorage.getItem("tbm-dash-roles");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setAllRoles(parsed);
+        }
+      }
+    } catch {
+      // ignore invalid storage
+    }
+
+    fetch("/careers/api/roles", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.roles)) {
+          setAllRoles(data.roles);
+          try {
+            localStorage.setItem("tbm-dash-roles", JSON.stringify(data.roles));
+          } catch {
+            // ignore storage quota
+          }
+        }
+      })
+      .catch(() => {});
+
+    const onRolesUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<Role[]>).detail;
+      if (Array.isArray(detail)) setAllRoles(detail);
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "tbm-dash-roles" && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) setAllRoles(parsed);
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    window.addEventListener("tbm-roles-updated", onRolesUpdated);
+    window.addEventListener("storage", onStorage);
+
+    try {
+      const rawDepts = localStorage.getItem("tbm-dash-depts");
+      if (rawDepts) {
+        const parsed = JSON.parse(rawDepts);
+        if (Array.isArray(parsed) && parsed.length > 0) setDepartments(parsed);
+      }
+    } catch {
+      // ignore
+    }
+
+    fetch("/careers/api/departments", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.departments)) {
+          setDepartments(data.departments);
+          try {
+            localStorage.setItem("tbm-dash-depts", JSON.stringify(data.departments));
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
+
+    const onDeptsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<string[]>).detail;
+      if (Array.isArray(detail)) setDepartments(detail);
+    };
+    window.addEventListener("tbm-depts-updated", onDeptsUpdated);
+
+    return () => {
+      active = false;
+      window.removeEventListener("tbm-roles-updated", onRolesUpdated);
+      window.removeEventListener("tbm-depts-updated", onDeptsUpdated);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
   // Active open roles
   const openRoles = useMemo(() => {
-    return ROLES.filter((r) => r.status === "Open");
-  }, []);
+    return allRoles.filter((r) => r.status === "Open");
+  }, [allRoles]);
 
   // Deep-linking from Indeed or external job boards (e.g. ?role=creative-strategist or ?apply=copywriter)
   useEffect(() => {
@@ -80,11 +167,11 @@ export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
     const counts: Record<string, number> = {
       All: openRoles.length,
     };
-    DEPTS.forEach((dept) => {
+    departments.forEach((dept) => {
       counts[dept] = openRoles.filter((r) => r.dept === dept).length;
     });
     return counts;
-  }, [openRoles]);
+  }, [openRoles, departments]);
 
   // Filtered roles based on department and search query
   const filteredRoles = useMemo(() => {
@@ -171,7 +258,7 @@ export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
 
         {/* Filter Chips */}
         <DepartmentFilter
-          departments={DEPTS}
+          departments={departments}
           selectedDept={selectedDept}
           onSelectDept={setSelectedDept}
           roleCounts={roleCounts}
@@ -218,6 +305,7 @@ export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
       <ApplicationModal
         isOpen={isModalOpen}
         roleId={applyRoleId}
+        roles={allRoles}
         onClose={() => setIsModalOpen(false)}
         onToast={showToast}
       />

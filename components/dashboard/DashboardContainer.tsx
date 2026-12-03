@@ -8,7 +8,7 @@ import {
   DashboardSession,
   ApplicationStage,
 } from "@/types";
-import { ROLES as DEFAULT_ROLES, FIELDS as DEFAULT_FIELDS, PERMS } from "@/data/data";
+import { ROLES as DEFAULT_ROLES, FIELDS as DEFAULT_FIELDS, DEPTS as DEFAULT_DEPTS, PERMS } from "@/data/data";
 import { Toast } from "@/components/ui/Toast";
 import DashboardLogin from "./DashboardLogin";
 import DashboardHeader from "./DashboardHeader";
@@ -16,6 +16,7 @@ import OverviewView from "./views/OverviewView";
 import ApplicantsView from "./views/ApplicantsView";
 import PipelineView from "./views/PipelineView";
 import RolesView from "./views/RolesView";
+import DepartmentsView from "./views/DepartmentsView";
 import FormBuilderView from "./views/FormBuilderView";
 import ExportsView from "./views/ExportsView";
 import ApplicantDrawer from "./ApplicantDrawer";
@@ -23,14 +24,17 @@ import ApplicantDrawer from "./ApplicantDrawer";
 const SESSION_KEY = "tbm-dash-session";
 const ROLES_KEY = "tbm-dash-roles";
 const FIELDS_KEY = "tbm-dash-fields";
+const DEPTS_KEY = "tbm-dash-depts";
 
 export const DashboardContainer: React.FC = () => {
   const [isDash, setIsDash] = useState<boolean>(false);
   const [session, setSession] = useState<DashboardSession | null>(null);
   const [tab, setTab] = useState<string>("overview");
+  const skipFirstTabSave = useRef(true);
   const [applicants, setApplicants] = useState<Applicant[]>([]);
   const [roles, setRoles] = useState<Role[]>(DEFAULT_ROLES);
   const [fields, setFields] = useState<FormField[]>(DEFAULT_FIELDS);
+  const [departments, setDepartments] = useState<string[]>([...DEFAULT_DEPTS]);
   const [selectedApp, setSelectedApp] = useState<Applicant | null>(null);
 
   // Toast
@@ -53,6 +57,7 @@ export const DashboardContainer: React.FC = () => {
       const active = window.location.hash === "#dashboard";
       setIsDash(active);
       document.body.classList.toggle("dash", active);
+      document.documentElement.classList.toggle("is-dash", active);
       if (active) {
         window.scrollTo(0, 0);
       }
@@ -60,7 +65,22 @@ export const DashboardContainer: React.FC = () => {
 
     checkHash();
     window.addEventListener("hashchange", checkHash);
-    return () => window.removeEventListener("hashchange", checkHash);
+    const handleUpdateDepartments = async (updatedDepts: string[]) => {
+    setDepartments(updatedDepts);
+    localStorage.setItem(DEPTS_KEY, JSON.stringify(updatedDepts));
+    window.dispatchEvent(new CustomEvent("tbm-depts-updated", { detail: updatedDepts }));
+    try {
+      await fetch("/careers/api/departments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ departments: updatedDepts }),
+      });
+    } catch (err) {
+      console.warn("Error saving departments to database:", err);
+    }
+  };
+
+  return () => window.removeEventListener("hashchange", checkHash);
   }, []);
 
   // Restore session, roles, and fields from localStorage and server
@@ -74,6 +94,9 @@ export const DashboardContainer: React.FC = () => {
 
       const rawFields = localStorage.getItem(FIELDS_KEY);
       if (rawFields) setFields(JSON.parse(rawFields));
+
+      const savedTab = sessionStorage.getItem("tbm-dash-tab");
+      if (savedTab) setTab(savedTab);
     } catch (e) {
       console.warn("Storage restore error:", e);
     }
@@ -98,7 +121,7 @@ export const DashboardContainer: React.FC = () => {
     verifyServerSession();
   }, []);
 
-  // Fetch live applicants from PostgreSQL database
+  // Fetch live applicants & roles from PostgreSQL database
   const fetchApplicants = useCallback(async () => {
     try {
       const res = await fetch("/careers/api/applicants");
@@ -111,11 +134,56 @@ export const DashboardContainer: React.FC = () => {
     }
   }, []);
 
+  const fetchRoles = useCallback(async () => {
+    try {
+      const res = await fetch("/careers/api/roles", { cache: "no-store" });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.roles)) {
+        setRoles(data.roles);
+        localStorage.setItem(ROLES_KEY, JSON.stringify(data.roles));
+        window.dispatchEvent(new CustomEvent("tbm-roles-updated", { detail: data.roles }));
+      }
+    } catch (err) {
+      console.warn("Error fetching roles from API:", err);
+    }
+  }, []);
+
+  const fetchFields = useCallback(async () => {
+    try {
+      const res = await fetch("/careers/api/fields", { cache: "no-store" });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.fields)) {
+        setFields(data.fields);
+        localStorage.setItem(FIELDS_KEY, JSON.stringify(data.fields));
+        window.dispatchEvent(new CustomEvent("tbm-fields-updated", { detail: data.fields }));
+      }
+    } catch (err) {
+      console.warn("Error fetching fields from API:", err);
+    }
+  }, []);
+
+  const fetchDepartments = useCallback(async () => {
+    try {
+      const res = await fetch("/careers/api/departments", { cache: "no-store" });
+      const data = await res.json();
+      if (data.success && Array.isArray(data.departments)) {
+        setDepartments(data.departments);
+        localStorage.setItem(DEPTS_KEY, JSON.stringify(data.departments));
+        window.dispatchEvent(new CustomEvent("tbm-depts-updated", { detail: data.departments }));
+      }
+    } catch (err) {
+      console.warn("Error fetching departments from API:", err);
+    }
+  }, []);
+
   useEffect(() => {
     if (isDash) {
       fetchApplicants();
+      fetchRoles();
+      fetchFields();
+      fetchDepartments();
     }
-  }, [isDash, fetchApplicants]);
+  }, [isDash, fetchApplicants, fetchRoles, fetchFields, fetchDepartments]);
 
   const handleLogin = (newSession: DashboardSession) => {
     setSession(newSession);
@@ -135,10 +203,23 @@ export const DashboardContainer: React.FC = () => {
     showToast("Signed out.");
   };
 
+  useEffect(() => {
+    if (skipFirstTabSave.current) {
+      skipFirstTabSave.current = false;
+      return;
+    }
+    try {
+      sessionStorage.setItem("tbm-dash-tab", tab);
+    } catch {
+      // ignore storage errors
+    }
+  }, [tab]);
+
   const handleViewSite = () => {
     window.location.hash = "#top";
     setIsDash(false);
     document.body.classList.remove("dash");
+    document.documentElement.classList.remove("is-dash");
   };
 
   // Every authorized team member is Admin (access to everything)
@@ -253,7 +334,7 @@ export const DashboardContainer: React.FC = () => {
     }
   };
 
-  const handleSaveRole = (roleToSave: Role) => {
+  const handleSaveRole = async (roleToSave: Role) => {
     setRoles((prev) => {
       const idx = prev.findIndex((r) => r.id === roleToSave.id);
       let updated: Role[];
@@ -264,13 +345,52 @@ export const DashboardContainer: React.FC = () => {
         updated = [roleToSave, ...prev];
       }
       localStorage.setItem(ROLES_KEY, JSON.stringify(updated));
+      window.dispatchEvent(new CustomEvent("tbm-roles-updated", { detail: updated }));
       return updated;
     });
+
+    try {
+      const res = await fetch("/careers/api/roles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(roleToSave),
+      });
+      if (!res.ok) {
+        console.warn("Failed to persist role to database:", res.status);
+      }
+    } catch (err) {
+      console.warn("Error saving role to database:", err);
+    }
   };
 
-  const handleUpdateFields = (updatedFields: FormField[]) => {
+  const handleUpdateFields = async (updatedFields: FormField[]) => {
     setFields(updatedFields);
     localStorage.setItem(FIELDS_KEY, JSON.stringify(updatedFields));
+    window.dispatchEvent(new CustomEvent("tbm-fields-updated", { detail: updatedFields }));
+    try {
+      await fetch("/careers/api/fields", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fields: updatedFields }),
+      });
+    } catch (err) {
+      console.warn("Error saving fields to database:", err);
+    }
+  };
+
+  const handleUpdateDepartments = async (updatedDepts: string[]) => {
+    setDepartments(updatedDepts);
+    localStorage.setItem(DEPTS_KEY, JSON.stringify(updatedDepts));
+    window.dispatchEvent(new CustomEvent("tbm-depts-updated", { detail: updatedDepts }));
+    try {
+      await fetch("/careers/api/departments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ departments: updatedDepts }),
+      });
+    } catch (err) {
+      console.warn("Error saving departments to database:", err);
+    }
   };
 
   return (
@@ -302,6 +422,7 @@ export const DashboardContainer: React.FC = () => {
                 <ApplicantsView
                   applicants={applicants}
                   roles={roles}
+                  departments={departments}
                   permission={permission}
                   onSelectApplicant={setSelectedApp}
                 />
@@ -311,6 +432,7 @@ export const DashboardContainer: React.FC = () => {
                 <PipelineView
                   applicants={applicants}
                   roles={roles}
+                  departments={departments}
                   permission={permission}
                   onSelectApplicant={setSelectedApp}
                   onUpdateStage={handleUpdateStage}
@@ -321,7 +443,18 @@ export const DashboardContainer: React.FC = () => {
                 <RolesView
                   roles={roles}
                   applicants={applicants}
+                  departments={departments}
                   onSaveRole={handleSaveRole}
+                  onToast={showToast}
+                />
+              )}
+
+              {tab === "departments" && (
+                <DepartmentsView
+                  departments={departments}
+                  roles={roles}
+                  applicants={applicants}
+                  onUpdateDepartments={handleUpdateDepartments}
                   onToast={showToast}
                 />
               )}
@@ -329,6 +462,7 @@ export const DashboardContainer: React.FC = () => {
               {tab === "form" && (
                 <FormBuilderView
                   fields={fields}
+                  roles={roles}
                   onUpdateFields={handleUpdateFields}
                   onPreviewForm={handleViewSite}
                   onToast={showToast}

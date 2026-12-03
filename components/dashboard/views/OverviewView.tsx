@@ -100,8 +100,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <span>Open roles</span>
         </div>
         <div className="kpi">
-          <b>{newLastWeek}</b>
-          <span>New applicants, last 7 days</span>
+          <b>{scopedApps.length}</b>
+          <span>Total applicants · {newLastWeek} in last 7 days</span>
         </div>
         <div className="kpi">
           <b>{tth != null ? `${tth}d` : "—"}</b>

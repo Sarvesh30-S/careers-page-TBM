@@ -7,6 +7,7 @@ import { DEPTS } from "@/data/data";
 interface RolesViewProps {
   roles: Role[];
   applicants: Applicant[];
+  departments?: string[];
   onSaveRole: (role: Role) => void;
   onToast: (msg: string) => void;
 }
@@ -14,10 +15,12 @@ interface RolesViewProps {
 export const RolesView: React.FC<RolesViewProps> = ({
   roles,
   applicants,
+  departments = [...DEPTS],
   onSaveRole,
   onToast,
 }) => {
   const [editingRole, setEditingRole] = useState<Role | null>(null);
+  const [viewingRole, setViewingRole] = useState<Role | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [aiBullets, setAiBullets] = useState<string>("");
   const [roleError, setRoleError] = useState<string>("");
@@ -94,18 +97,6 @@ export const RolesView: React.FC<RolesViewProps> = ({
     onToast(
       `${r.title} is now ${updated.status.toLowerCase()}. Updated on site.`
     );
-  };
-
-  const handleDuplicate = (r: Role) => {
-    const newId = `${r.id}-copy-${Date.now().toString(36).slice(-4)}`;
-    const duplicated: Role = {
-      ...r,
-      id: newId,
-      title: `${r.title} (Copy)`,
-      status: "Open",
-    };
-    onSaveRole(duplicated);
-    onToast(`Duplicated ${r.title}.`);
   };
 
   const handleAiDraft = () => {
@@ -241,17 +232,17 @@ export const RolesView: React.FC<RolesViewProps> = ({
                     <button
                       className="link small"
                       type="button"
-                      onClick={() => handleEditRole(r)}
+                      onClick={() => setViewingRole(r)}
                     >
-                      Edit
+                      View
                     </button>{" "}
                     ·{" "}
                     <button
                       className="link small"
                       type="button"
-                      onClick={() => handleDuplicate(r)}
+                      onClick={() => handleEditRole(r)}
                     >
-                      Duplicate
+                      Edit
                     </button>{" "}
                     ·{" "}
                     <button
@@ -346,7 +337,7 @@ export const RolesView: React.FC<RolesViewProps> = ({
                       setFormData({ ...formData, dept: e.target.value as any })
                     }
                   >
-                    {DEPTS.map((d) => (
+                    {departments.map((d) => (
                       <option key={d} value={d}>
                         {d}
                       </option>
@@ -509,6 +500,137 @@ export const RolesView: React.FC<RolesViewProps> = ({
                 onClick={handleSave}
               >
                 Save role
+              </button>
+            </div>
+          </>
+        )}
+      </aside>
+
+      {/* Role Details View Drawer */}
+      <div
+        className={`scrim ${viewingRole ? "on" : ""}`}
+        onClick={() => setViewingRole(null)}
+      />
+      <aside
+        className={`drawer panel ${viewingRole ? "on" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Role details"
+      >
+        {viewingRole && (
+          <>
+            <div className="dh">
+              <div>
+                <b>{viewingRole.title}</b>
+                <div className="small muted" style={{ marginTop: 2 }}>
+                  {viewingRole.dept} · {viewingRole.type} · {viewingRole.location || "Lower Parel, Mumbai"}
+                </div>
+              </div>
+              <button
+                className="x"
+                type="button"
+                aria-label="Close"
+                onClick={() => setViewingRole(null)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="db" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+                <span
+                  className="stage"
+                  data-s={viewingRole.status === "Open" ? "Interview" : "Rejected"}
+                >
+                  {viewingRole.status}
+                </span>
+                <span className="small muted">
+                  {viewingRole.exp[0]}–{viewingRole.exp[1]} yrs experience
+                </span>
+                {viewingRole.pay && (
+                  <span className="small muted">· {viewingRole.pay}</span>
+                )}
+                <span className="small muted">
+                  · {applicants.filter((a) => a.role === viewingRole.id).length} applicants
+                </span>
+              </div>
+
+              {viewingRole.problem && (
+                <div>
+                  <div className="small muted" style={{ fontWeight: 600, marginBottom: 6 }}>
+                    The problem
+                  </div>
+                  <p style={{ margin: 0, lineHeight: 1.55 }}>{viewingRole.problem}</p>
+                </div>
+              )}
+
+              {viewingRole.resp && viewingRole.resp.length > 0 && (
+                <div>
+                  <div className="small muted" style={{ fontWeight: 600, marginBottom: 6 }}>
+                    Responsibilities
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
+                    {viewingRole.resp.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {viewingRole.must && viewingRole.must.length > 0 && (
+                <div>
+                  <div className="small muted" style={{ fontWeight: 600, marginBottom: 6 }}>
+                    Must-haves
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
+                    {viewingRole.must.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {viewingRole.nice && viewingRole.nice.length > 0 && (
+                <div>
+                  <div className="small muted" style={{ fontWeight: 600, marginBottom: 6 }}>
+                    Nice-to-haves
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
+                    {viewingRole.nice.map((item, idx) => (
+                      <li key={idx}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {viewingRole.metrics && (
+                <div>
+                  <div className="small muted" style={{ fontWeight: 600, marginBottom: 6 }}>
+                    Success metrics
+                  </div>
+                  <p style={{ margin: 0, lineHeight: 1.55 }}>{viewingRole.metrics}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="df" style={{ justifyContent: "space-between" }}>
+              <button
+                className="btn"
+                type="button"
+                onClick={() => setViewingRole(null)}
+              >
+                Close
+              </button>
+              <button
+                className="btn primary"
+                type="button"
+                onClick={() => {
+                  const target = viewingRole;
+                  setViewingRole(null);
+                  handleEditRole(target);
+                }}
+              >
+                Edit role
               </button>
             </div>
           </>

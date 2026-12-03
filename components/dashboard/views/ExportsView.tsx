@@ -88,12 +88,21 @@ function dedupeSheet(sheet) {
   var seenSignatures = {};
   var rowsToDelete = [];
 
+  var sheetName = sheet.getName();
+  var isCategoryTab = sheetName !== "career page data" && sheetName !== "Master All Applicants" && sheetName !== "Sheet1";
+
   for (var i = 0; i < data.length; i++) {
     var row = data[i];
     var refId = String(row[0] || "").trim();
     var email = String(row[3] || "").trim().toLowerCase();
     var phone = String(row[4] || "").replace(/[^0-9]/g, "");
+    var rowDept = String(row[7] || "").trim();
     var role = String(row[8] || "").trim().toLowerCase();
+
+    if (isCategoryTab && rowDept && rowDept.toLowerCase() !== sheetName.toLowerCase()) {
+      rowsToDelete.push(i + 2);
+      continue;
+    }
 
     // 100% similarity signature: Name + Email + Phone + Role
     var sig = [String(row[2] || "").trim().toLowerCase(), email, phone, role].join("::");
@@ -116,6 +125,14 @@ function dedupeSheet(sheet) {
   // Delete from bottom to top so row indices don't shift
   for (var j = rowsToDelete.length - 1; j >= 0; j--) {
     sheet.deleteRow(rowsToDelete[j]);
+  }
+
+  // Sort rows by Applied At (IST) descending so latest registration is always at the top
+  var remainingRows = sheet.getLastRow();
+  if (remainingRows > 2) {
+    try {
+      sheet.getRange(2, 1, remainingRows - 1, sheet.getLastColumn()).sort({ column: 2, ascending: false });
+    } catch (e) {}
   }
 
   return rowsToDelete.length;
@@ -181,11 +198,20 @@ function upsertRow(sheet, rowValues) {
   }
 
   if (foundRowIndex > -1) {
+    // Preserve existing Google Drive resume link if incoming sync has none
+    var existingRow = existing[foundRowIndex - 2];
+    if (existingRow) {
+      if (!rowValues[22] && existingRow[22]) rowValues[22] = existingRow[22];
+      if ((!rowValues[21] || String(rowValues[21]).indexOf("HYPERLINK") === -1) && existingRow[21]) {
+        rowValues[21] = existingRow[21];
+      }
+    }
     // Data has updates (e.g. stage or note changed) -> Update existing row in place
     sheet.getRange(foundRowIndex, 1, 1, rowValues.length).setValues([rowValues]);
   } else {
-    // Brand new applicant -> Append to sheet
-    sheet.appendRow(rowValues);
+    // Brand new applicant -> Insert right below header so latest is on top
+    sheet.insertRowBefore(2);
+    sheet.getRange(2, 1, 1, rowValues.length).setValues([rowValues]);
   }
 }
 
@@ -223,13 +249,22 @@ function getOrCreateSheet(a, b) {
   return sheet;
 }
 
+// Target Google Drive folder ID for uploaded candidate resumes
+var DRIVE_FOLDER_ID = "158FbLOge17HJc5BL2n9AmDMxgAQ_v2au";
+
 function uploadResumeToDrive(refId, applicantName, fileName, base64String, mimeType) {
   try {
     if (!base64String) return "";
-    var folderName = "TBM Careers - Resumes";
-    var folders = DriveApp.getFoldersByName(folderName);
-    var folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
-    folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    var folder = null;
+    if (DRIVE_FOLDER_ID) {
+      try { folder = DriveApp.getFolderById(DRIVE_FOLDER_ID); } catch (e) {}
+    }
+    if (!folder) {
+      var folderName = "TBM Careers - Resumes";
+      var folders = DriveApp.getFoldersByName(folderName);
+      folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+    }
+    try { folder.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
 
     var parts = base64String.split(",");
     var rawBase64 = parts.length > 1 ? parts[1] : parts[0];
@@ -239,7 +274,7 @@ function uploadResumeToDrive(refId, applicantName, fileName, base64String, mimeT
     var decoded = Utilities.base64Decode(rawBase64);
     var blob = Utilities.newBlob(decoded, mimeType || "application/pdf", safeName);
     var file = folder.createFile(blob);
-    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
 
     return file.getUrl();
   } catch (err) {
@@ -304,7 +339,6 @@ function doPost(e) {
   try {
     var contents = JSON.parse(e.postData.contents);
     var ss = getActiveSpreadsheetSafely();
-    var master = getOrCreateSheet(ss, "career page data");
 
     if (contents.action === "dedupe") {
       removeDuplicates();
@@ -315,13 +349,11 @@ function doPost(e) {
     if (contents.action === "new_applicant" && contents.applicant) {
       var row = applicantToRow(contents.applicant);
       var resumeUrl = row[22] || "";
-      upsertRow(master, row);
 
-      var categoryName = contents.applicant.dept || "General";
+      var categoryName = contents.applicant.dept || "Creative Team";
       var catSheet = getOrCreateSheet(ss, categoryName);
       upsertRow(catSheet, row);
 
-      dedupeSheet(master);
       if (catSheet) dedupeSheet(catSheet);
 
       return ContentService.createTextOutput(JSON.stringify({
@@ -332,6 +364,11 @@ function doPost(e) {
     }
 
     if (contents.action === "bulk_sync" && Array.isArray(contents.rows)) {
+      removeDuplicates();
+      var deptList = Array.isArray(contents.departments) && contents.departments.length ? contents.departments : CATEGORIES;
+      deptList.forEach(function(d) {
+        getOrCreateSheet(ss, d);
+      });
       contents.rows.forEach(function(r) {
         var rowValues = HEADERS.map(function(h) {
           var val = r[h];
@@ -344,15 +381,14 @@ function doPost(e) {
           rowValues[21] = '=HYPERLINK("' + resumeUrl + '", "' + resumeName.replace(/"/g, '""') + '")';
         }
 
-        upsertRow(master, rowValues);
-        var dept = r["Department"] || "General";
+        var dept = r["Department"] || "Creative Team";
         if (dept) {
           var catSheet = getOrCreateSheet(ss, dept);
           upsertRow(catSheet, rowValues);
         }
       });
 
-      // Automatically clean up all existing duplicate rows across all tabs
+      // Automatically clean up all existing duplicate or mismatched-department rows across all tabs
       var allSheets = ss.getSheets();
       for (var s = 0; s < allSheets.length; s++) {
         dedupeSheet(allSheets[s]);
@@ -373,7 +409,7 @@ function doPost(e) {
 function doGet(e) {
   return ContentService.createTextOutput(JSON.stringify({
     status: "online",
-    sheet: "career page data",
+    mode: "department-tabs-only",
     time: new Date().toISOString()
   })).setMimeType(ContentService.MimeType.JSON);
 }
@@ -381,12 +417,11 @@ function doGet(e) {
 function setupSheet() {
   var ss = getActiveSpreadsheetSafely();
   if (!ss) return;
-  var master = getOrCreateSheet(ss, "career page data");
   CATEGORIES.forEach(function(cat) {
     getOrCreateSheet(ss, cat);
   });
   removeDuplicates();
-  Logger.log("✅ Initialized sheets and removed any duplicates!");
+  Logger.log("✅ Initialized department tabs and cleaned up rows!");
 }
 `;
 

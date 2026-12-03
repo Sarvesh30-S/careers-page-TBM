@@ -27,6 +27,9 @@ export interface ApplicantSyncPayload {
   resume_base64?: string | null;
   resume_type?: string | null;
   portfolio?: string | null;
+  portfolio_name?: string | null;
+  portfolio_base64?: string | null;
+  portfolio_type?: string | null;
   linkedin?: string | null;
   instagram?: string | null;
   why?: string | null;
@@ -78,13 +81,14 @@ export async function syncApplicantToGoogleSheets(
     }
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6000);
+    const timeoutId = setTimeout(() => controller.abort(), 25000);
 
     const res = await fetch(webhookUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
+      redirect: "follow",
       body: JSON.stringify({
         action: "new_applicant",
         timestamp: new Date().toISOString(),
@@ -100,13 +104,19 @@ export async function syncApplicantToGoogleSheets(
       return false;
     }
 
-    // Save returned Google Drive resume URL into database
+    // Save returned Google Drive resume/portfolio URLs into database
     try {
       const data = await res.json();
       if (data && data.resumeUrl && applicant.ref) {
         await query(
           `UPDATE applicants SET resume_url = $1 WHERE ref = $2;`,
           [data.resumeUrl, applicant.ref]
+        );
+      }
+      if (data && data.portfolioUrl && applicant.ref) {
+        await query(
+          `UPDATE applicants SET portfolio = $1 WHERE ref = $2;`,
+          [data.portfolioUrl, applicant.ref]
         );
       }
     } catch {}

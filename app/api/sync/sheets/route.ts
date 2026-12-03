@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getGoogleSheetWebhookUrl } from "@/lib/googleSheets";
+import { getDepartmentsFromDb } from "@/lib/departments";
 
 export async function GET(req: NextRequest) {
   try {
@@ -118,10 +119,11 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      // Fetch all applicants from view
-      const rows = await query(
-        `SELECT * FROM google_sheets_sync_view ORDER BY "Applied At (IST)" ASC;`
-      );
+      // Fetch all applicants from view (latest first) + all configured departments
+      const [rows, departments] = await Promise.all([
+        query(`SELECT * FROM google_sheets_sync_view ORDER BY "Applied At (IST)" DESC;`),
+        getDepartmentsFromDb().catch(() => []),
+      ]);
 
       const res = await fetch(webhookUrl, {
         method: "POST",
@@ -130,6 +132,7 @@ export async function POST(req: NextRequest) {
           action: "bulk_sync",
           timestamp: new Date().toISOString(),
           total: rows.length,
+          departments,
           rows,
         }),
       });

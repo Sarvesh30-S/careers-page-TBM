@@ -1,13 +1,14 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { Applicant, Role, DashboardRolePermission, ApplicationStage } from "@/types";
-import { STAGES } from "@/data/data";
+import { STAGES, DEPTS } from "@/data/data";
 import { fitOf } from "@/lib/dashboard";
 
 interface PipelineViewProps {
   applicants: Applicant[];
   roles: Role[];
+  departments?: string[];
   permission: DashboardRolePermission;
   onSelectApplicant: (applicant: Applicant) => void;
   onUpdateStage: (applicant: Applicant, newStage: ApplicationStage) => void;
@@ -16,6 +17,7 @@ interface PipelineViewProps {
 export const PipelineView: React.FC<PipelineViewProps> = ({
   applicants,
   roles,
+  departments = [...DEPTS],
   permission,
   onSelectApplicant,
   onUpdateStage,
@@ -23,6 +25,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
   const [draggedAppId, setDraggedAppId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<string | null>(null);
   const [liveMsg, setLiveMsg] = useState<string>("");
+  const [deptFilter, setDeptFilter] = useState<string>("All");
 
   const scopedApps = permission.scope
     ? applicants.filter((a) => {
@@ -30,6 +33,30 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
         return r?.dept === permission.scope || a.dept === permission.scope;
       })
     : applicants;
+
+  const deptOf = (a: Applicant) =>
+    roles.find((x) => x.id === a.role)?.dept || a.dept || "Other";
+
+  const deptCounts = useMemo(() => {
+    const counts: Record<string, number> = { All: scopedApps.length };
+    for (const d of departments) counts[d] = 0;
+    for (const a of scopedApps) {
+      const d = deptOf(a);
+      counts[d] = (counts[d] || 0) + 1;
+    }
+    return counts;
+  }, [scopedApps, roles, departments]);
+
+  const deptOptions = useMemo(() => {
+    const set = new Set<string>(departments);
+    for (const a of scopedApps) set.add(deptOf(a));
+    return Array.from(set);
+  }, [scopedApps, roles, departments]);
+
+  const visibleApps = useMemo(() => {
+    if (deptFilter === "All") return scopedApps;
+    return scopedApps.filter((a) => deptOf(a) === deptFilter);
+  }, [scopedApps, deptFilter, roles]);
 
   const now = Date.now();
   const dayMs = 86400000;
@@ -60,6 +87,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
     e.preventDefault();
     setDragOverCol(null);
     const appId = draggedAppId || e.dataTransfer.getData("text/plain");
+    setDraggedAppId(null);
     if (!appId) return;
 
     const applicant = scopedApps.find((a) => a.id === appId);
@@ -95,16 +123,44 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
 
   return (
     <div>
-      <h1>Pipeline</h1>
-      <p className="dsub">
-        Drag a card to move it. With a keyboard, focus a card and use ← →. Enter
-        opens the profile.
-      </p>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-end",
+          gap: "16px",
+          flexWrap: "wrap",
+        }}
+      >
+        <div>
+          <h1>Pipeline</h1>
+          <p className="dsub">
+            Drag a card to move it. With a keyboard, focus a card and use ← →. Enter
+            opens the profile.
+          </p>
+        </div>
+
+        <div className="field" style={{ minWidth: "230px", marginBottom: "8px" }}>
+          <label htmlFor="pipe-dept">Department</label>
+          <select
+            id="pipe-dept"
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+          >
+            <option value="All">All departments ({deptCounts.All})</option>
+            {deptOptions.map((d) => (
+              <option key={d} value={d}>
+                {d} ({deptCounts[d] || 0})
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
       {/* Board */}
       <div className="board">
         {STAGES.map((s) => {
-          const colApps = scopedApps.filter((a) => a.stage === s);
+          const colApps = visibleApps.filter((a) => a.stage === s);
           const isOver = dragOverCol === s;
 
           return (

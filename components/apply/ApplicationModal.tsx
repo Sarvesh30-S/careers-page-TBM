@@ -8,6 +8,9 @@ import { FIELDS, STEPS, ROLES, DEPTS } from "@/data/data";
 interface ApplicationModalProps {
   isOpen: boolean;
   roleId: string | null;
+  roles?: Role[];
+  fields?: FormField[];
+  previewMode?: boolean;
   onClose: () => void;
   onToast: (msg: string) => void;
 }
@@ -42,47 +45,95 @@ const fmtT = (d: string | Date): string => {
 export const ApplicationModal: React.FC<ApplicationModalProps> = ({
   isOpen,
   roleId,
+  roles = ROLES,
+  fields,
+  previewMode = false,
   onClose,
   onToast,
 }) => {
   const [mounted, setMounted] = useState<boolean>(false);
+  const [liveFields, setLiveFields] = useState<FormField[]>(fields ?? FIELDS);
   const [step, setStep] = useState<number>(0);
   const [values, setValues] = useState<Record<string, any>>({});
   const [file, setFile] = useState<File | null>(null);
+  const [portfolioMode, setPortfolioMode] = useState<"link" | "upload">("link");
+  const [portfolioFile, setPortfolioFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
   const [referenceId, setReferenceId] = useState<string>("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
+  const [isPortfolioDragging, setIsPortfolioDragging] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (fields && fields.length > 0) {
+      setLiveFields(fields);
+    }
+  }, [fields]);
 
   useEffect(() => {
     setMounted(true);
+    let active = true;
+    try {
+      const raw = localStorage.getItem("tbm-dash-fields");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) setLiveFields(parsed);
+      }
+    } catch {
+      // ignore
+    }
+
+    fetch("/careers/api/fields", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.fields)) {
+          setLiveFields(data.fields);
+          try {
+            localStorage.setItem("tbm-dash-fields", JSON.stringify(data.fields));
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
+
+    const onFieldsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<FormField[]>).detail;
+      if (Array.isArray(detail)) setLiveFields(detail);
+    };
+    window.addEventListener("tbm-fields-updated", onFieldsUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener("tbm-fields-updated", onFieldsUpdated);
+    };
   }, []);
 
   const sheetRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const portfolioFileInputRef = useRef<HTMLInputElement>(null);
   const lastActiveElementRef = useRef<HTMLElement | null>(null);
 
   // Active role
   const selectedRole = useMemo(() => {
-    return ROLES.find((r) => r.id === roleId) || ROLES[0];
-  }, [roleId]);
+    return roles.find((r) => r.id === roleId) || roles[0];
+  }, [roleId, roles]);
 
   // Open roles
   const openRoles = useMemo(() => {
-    return ROLES.filter((r) => r.status === "Open");
-  }, []);
+    return roles.filter((r) => r.status === "Open");
+  }, [roles]);
 
   // Filter fields per step
   const visibleSteps = useMemo(() => {
-    return STEPS.filter((s) => FIELDS.some((f) => f.on && f.step === s.id));
-  }, []);
+    return STEPS.filter((s) => liveFields.some((f) => f.on && f.step === s.id));
+  }, [liveFields]);
 
   const currentStepObj = visibleSteps[step] || visibleSteps[0];
   const stepFields = useMemo(() => {
-    return FIELDS.filter((f) => f.on && f.step === currentStepObj?.id);
-  }, [currentStepObj]);
+    return liveFields.filter((f) => f.on && f.step === currentStepObj?.id);
+  }, [liveFields, currentStepObj]);
 
   // Initialize or restore state when modal opens
   useEffect(() => {
@@ -235,6 +286,14 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         return "Relevant can't be more than total experience.";
       }
 
+      if (f.id === "portfolio" && portfolioMode === "upload") {
+        if (f.required && !portfolioFile) return "Please upload your portfolio file.";
+        if (portfolioFile && portfolioFile.size > 10 * 1024 * 1024) {
+          return "File must be under 10 MB.";
+        }
+        return "";
+      }
+
       if (f.type === "url" || f.type === "link") {
         try {
           const u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s);
@@ -252,7 +311,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         return "A line or two, please. Specifics help.";
       }
 
-      if (f.id === "role" && !ROLES.find((r) => r.id === s)) {
+      if (f.id === "role" && !roles.find((r) => r.id === s)) {
         return "Choose a role.";
       }
 
@@ -273,7 +332,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
     setValues(updated);
 
     // If field currently has an error, revalidate immediately
-    const fieldDef = FIELDS.find((f) => f.id === name);
+    const fieldDef = liveFields.find((f) => f.id === name);
     if (fieldDef && errors[name]) {
       const err = validateField(fieldDef, updated, file);
       setErrors((prev) => ({ ...prev, [name]: err }));
@@ -283,7 +342,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
   };
 
   const handleBlur = (name: string) => {
-    const fieldDef = FIELDS.find((f) => f.id === name);
+    const fieldDef = liveFields.find((f) => f.id === name);
     if (fieldDef && values[name] != null && values[name] !== "") {
       const err = validateField(fieldDef, values, file);
       setErrors((prev) => ({ ...prev, [name]: err }));
@@ -297,7 +356,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
     const updated = { ...values, resume: newFile.name };
     setValues(updated);
 
-    const f = FIELDS.find((x) => x.id === "resume");
+    const f = liveFields.find((x) => x.id === "resume");
     if (f) {
       const err = validateField(f, updated, newFile);
       setErrors((prev) => ({ ...prev, resume: err }));
@@ -307,30 +366,32 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
 
   // Navigation handlers
   const handleNext = () => {
-    // Validate current step
-    let firstErrorField: FormField | null = null;
-    const stepErrors: Record<string, string> = {};
+    if (!previewMode) {
+      // Validate current step
+      let firstErrorField: FormField | null = null;
+      const stepErrors: Record<string, string> = {};
 
-    for (const f of stepFields) {
-      const err = validateField(f, values, file);
-      if (err) {
-        stepErrors[f.id] = err;
-        if (!firstErrorField) {
-          firstErrorField = f;
+      for (const f of stepFields) {
+        const err = validateField(f, values, file);
+        if (err) {
+          stepErrors[f.id] = err;
+          if (!firstErrorField) {
+            firstErrorField = f;
+          }
         }
       }
-    }
 
-    if (firstErrorField) {
-      setErrors((prev) => ({ ...prev, ...stepErrors }));
-      // Focus first error field
-      setTimeout(() => {
-        const errEl = formRef.current?.querySelector<HTMLElement>(
-          `#f-${firstErrorField?.id}, [data-field="${firstErrorField?.id}"] button, [data-field="${firstErrorField?.id}"] [data-drop]`
-        );
-        errEl?.focus();
-      }, 50);
-      return;
+      if (firstErrorField) {
+        setErrors((prev) => ({ ...prev, ...stepErrors }));
+        // Focus first error field
+        setTimeout(() => {
+          const errEl = formRef.current?.querySelector<HTMLElement>(
+            `#f-${firstErrorField?.id}, [data-field="${firstErrorField?.id}"] button, [data-field="${firstErrorField?.id}"] [data-drop]`
+          );
+          errEl?.focus();
+        }, 50);
+        return;
+      }
     }
 
     // Clear step errors
@@ -372,7 +433,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
   };
 
   const handleClose = () => {
-    if (!isSubmitted) {
+    if (!isSubmitted && !previewMode) {
       onToast("Draft saved. Come back any time.");
     }
     onClose();
@@ -380,6 +441,11 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
 
   // Final submission
   const handleSubmit = async () => {
+    if (previewMode) {
+      onToast("Preview mode — no application submitted.");
+      onClose();
+      return;
+    }
     const id = "a" + Date.now();
     const num = (x: any) => (x === "" || x == null ? 0 : Number(x));
 
@@ -469,6 +535,30 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       console.error("Submit storage error", e);
     }
 
+    const customAnswers: Record<string, string> = {};
+    for (const f of liveFields) {
+      if (f.custom && values[f.id] != null && String(values[f.id]).trim() !== "") {
+        customAnswers[f.label] = String(values[f.id]);
+      }
+    }
+
+    // Read portfolio file as base64 if upload mode is selected
+    let portfolioBase64: string | null = null;
+    let portfolioType = "application/pdf";
+    if (portfolioMode === "upload" && portfolioFile) {
+      try {
+        portfolioType = portfolioFile.type || "application/pdf";
+        portfolioBase64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(portfolioFile);
+        });
+      } catch (err) {
+        console.warn("Could not encode portfolio to base64:", err);
+      }
+    }
+
     // Persist asynchronously to Supabase PostgreSQL database
     fetch("/careers/api/apply", {
       method: "POST",
@@ -479,6 +569,10 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         resume_name: file?.name || values.resume,
         resume_base64: resumeBase64,
         resume_type: resumeType,
+        portfolio_name: portfolioMode === "upload" ? portfolioFile?.name : undefined,
+        portfolio_base64: portfolioBase64,
+        portfolio_type: portfolioMode === "upload" ? portfolioType : undefined,
+        custom: customAnswers,
         ...values,
       }),
     })
@@ -547,6 +641,12 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
             name="dept"
             value={v}
             required={true}
+            disabled={Boolean(roleId)}
+            style={
+              roleId
+                ? { opacity: 0.78, cursor: "not-allowed", backgroundColor: "var(--soft)" }
+                : undefined
+            }
             aria-invalid={isBad}
             aria-describedby={`e-${f.id}${f.hint ? ` h-${f.id}` : ""}`}
             onChange={(e) => handleInputChange("dept", e.target.value)}
@@ -568,6 +668,12 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
             name="role"
             value={v}
             required={true}
+            disabled={Boolean(roleId)}
+            style={
+              roleId
+                ? { opacity: 0.78, cursor: "not-allowed", backgroundColor: "var(--soft)" }
+                : undefined
+            }
             aria-invalid={isBad}
             aria-describedby={`e-${f.id}${f.hint ? ` h-${f.id}` : ""}`}
             onChange={(e) => handleInputChange("role", e.target.value)}
@@ -669,7 +775,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
             <input
               type="file"
               ref={fileInputRef}
-              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp"
               data-file
               style={{ display: "none" }}
               onChange={(e) => {
@@ -726,6 +832,107 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
             phone: "tel",
             city: "address-level2",
           }[f.id] || "off";
+
+        if (f.id === "portfolio") {
+          return (
+            <div style={{ display: "grid", gap: "10px" }}>
+              <div className="seg" role="group" aria-label="Portfolio format">
+                <button
+                  type="button"
+                  className="chip"
+                  aria-pressed={portfolioMode === "link"}
+                  onClick={() => {
+                    setPortfolioMode("link");
+                    setErrors((prev) => ({ ...prev, portfolio: "" }));
+                  }}
+                >
+                  Link
+                </button>
+                <button
+                  type="button"
+                  className="chip"
+                  aria-pressed={portfolioMode === "upload"}
+                  onClick={() => {
+                    setPortfolioMode("upload");
+                    setErrors((prev) => ({ ...prev, portfolio: "" }));
+                  }}
+                >
+                  Upload file
+                </button>
+              </div>
+
+              {portfolioMode === "link" ? (
+                <input
+                  id={id}
+                  name={f.id}
+                  type="url"
+                  placeholder="https://..."
+                  value={v}
+                  required={f.required}
+                  autoComplete="off"
+                  aria-invalid={isBad}
+                  aria-describedby={`e-${f.id}${f.hint ? ` h-${f.id}` : ""}`}
+                  onChange={(e) => handleInputChange(f.id, e.target.value)}
+                  onBlur={() => handleBlur(f.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      handleNext();
+                    }
+                  }}
+                />
+              ) : (
+                <div
+                  className={`drop ${isPortfolioDragging ? "over" : ""}`}
+                  id={id}
+                  role="button"
+                  tabIndex={0}
+                  aria-invalid={isBad}
+                  onClick={() => portfolioFileInputRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      portfolioFileInputRef.current?.click();
+                    }
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsPortfolioDragging(true);
+                  }}
+                  onDragLeave={() => setIsPortfolioDragging(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsPortfolioDragging(false);
+                    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                      setPortfolioFile(e.dataTransfer.files[0]);
+                      setErrors((prev) => ({ ...prev, portfolio: "" }));
+                    }
+                  }}
+                >
+                  <input
+                    type="file"
+                    ref={portfolioFileInputRef}
+                    accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp"
+                    style={{ display: "none" }}
+                    onChange={(e) => {
+                      if (e.target.files && e.target.files[0]) {
+                        setPortfolioFile(e.target.files[0]);
+                        setErrors((prev) => ({ ...prev, portfolio: "" }));
+                      }
+                    }}
+                  />
+                  <b>{portfolioFile ? portfolioFile.name : "Drop your portfolio here"}</b>
+                  <br />
+                  <span className="small muted">
+                    {portfolioFile
+                      ? `${(portfolioFile.size / 1048576).toFixed(1)} MB · click to replace`
+                      : "or click to browse · PDF, image, or DOC, up to 10 MB"}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        }
 
         return (
           <input
@@ -887,7 +1094,9 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
               {/* Step Label Header */}
               <div className="steplabel">
                 <span id="ap-title">
-                  Applying for {appliedRoleObj ? appliedRoleObj.title : "a role"}
+                  {previewMode
+                    ? "Preview mode · Live form"
+                    : `Applying for ${appliedRoleObj ? appliedRoleObj.title : "a role"}`}
                 </span>
                 <span>
                   Step {step + 1} of {visibleSteps.length} ·{" "}
@@ -896,10 +1105,13 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
               </div>
 
               {/* Progress Indicator */}
-              <div className="progress" aria-hidden="true">
+              <div className="progress" aria-hidden={!previewMode}>
                 {visibleSteps.map((s, idx) => (
                   <i
                     key={s.id}
+                    onClick={previewMode ? () => setStep(idx) : undefined}
+                    title={previewMode ? s.label : undefined}
+                    style={previewMode ? { cursor: "pointer" } : undefined}
                     className={
                       idx < step ? "done" : idx === step ? "cur" : ""
                     }

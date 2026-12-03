@@ -176,7 +176,7 @@ export interface DashboardSession {
 
 export interface DashboardRolePermission {
   label: string;
-  tabs: ("overview" | "applicants" | "pipeline" | "roles" | "form" | "exports")[];
+  tabs: ("overview" | "applicants" | "pipeline" | "roles" | "departments" | "form" | "exports")[];
   scope?: string;
   hidePay?: boolean;
 }

@@ -141,11 +141,12 @@ export const RoleDetailDrawer: React.FC<RoleDetailDrawerProps> = ({
         <div className="df">
           <span className="small muted">We reply within 48 hours.</span>
           <button
-            className="btn accent"
+            className="btn primary"
             data-apply={role.id}
             onClick={() => onApply?.(role)}
           >
-            Apply for this role <span className="arr" aria-hidden="true">→</span>
+            <span className="btn-text">Apply for this role</span>
+            <span className="arr" aria-hidden="true">→</span>
           </button>
         </div>
       </aside>

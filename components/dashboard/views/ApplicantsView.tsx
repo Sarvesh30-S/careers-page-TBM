@@ -8,6 +8,7 @@ import { fitOf, formatMonthly } from "@/lib/dashboard";
 interface ApplicantsViewProps {
   applicants: Applicant[];
   roles: Role[];
+  departments?: string[];
   permission: DashboardRolePermission;
   onSelectApplicant: (applicant: Applicant) => void;
 }
@@ -15,6 +16,7 @@ interface ApplicantsViewProps {
 export const ApplicantsView: React.FC<ApplicantsViewProps> = ({
   applicants,
   roles,
+  departments = [...DEPTS],
   permission,
   onSelectApplicant,
 }) => {
@@ -175,7 +177,7 @@ export const ApplicantsView: React.FC<ApplicantsViewProps> = ({
             aria-label="Department"
           >
             <option value="">All departments</option>
-            {DEPTS.map((d) => (
+            {departments.map((d) => (
               <option key={d} value={d}>
                 {d}
               </option>

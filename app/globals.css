@@ -242,6 +242,11 @@ mark::after {
   transform: translateX(13px);
 }
 
+.btn.primary:has(.btn-text):hover .arr {
+  opacity: 0;
+  transform: translateX(6px);
+}
+
 .btn.primary.sm:hover .btn-text {
   transform: translateX(12.5px);
 }
@@ -2454,11 +2459,13 @@ footer a:hover {
   min-height: 100dvh;
 }
 
-body.dash #site {
+body.dash #site,
+html.is-dash #site {
   display: none;
 }
 
-body.dash #dash {
+body.dash #dash,
+html.is-dash #dash {
   display: block;
 }
 
@@ -2847,7 +2854,7 @@ td.empty {
 .card span {
   display: block;
   font-size: 13.5px;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .card .crow {
@@ -2855,7 +2862,7 @@ td.empty {
   justify-content: space-between;
   margin-top: 10px;
   font-size: 13px;
-  color: var(--muted);
+  color: var(--ink);
 }
 
 .panel {
@@ -2975,7 +2982,7 @@ td.empty {
 
 .fbrow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 110px 92px 92px 92px;
+  grid-template-columns: minmax(0, 1fr) 100px 92px 104px auto;
   gap: 12px;
   align-items: center;
   padding: 10px 0;
@@ -2993,11 +3000,13 @@ td.empty {
   align-items: center;
   gap: 8px;
   font-size: 13.5px;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .sw input {
   appearance: none;
+  flex: none;
   width: 36px;
   height: 22px;
   min-height: 0;

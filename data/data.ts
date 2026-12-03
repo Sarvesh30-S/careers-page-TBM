@@ -728,9 +728,8 @@ export const FIELDS: FormField[] = [
   { step: "role", id: "role", label: "Role", type: "role", required: true, on: true, locked: true },
   { step: "role", id: "joining", label: "Earliest joining date", type: "date", required: true, on: true },
   { step: "role", id: "notice", label: "Notice period", type: "select", required: true, on: true, options: ["Immediate", "15 days", "30 days", "60 days", "90 days"] },
-  { step: "role", id: "buyout", label: "Buyout possible?", type: "yesno", required: false, on: true },
-  { step: "comp", id: "ctc", label: "Current monthly pay (₹)", type: "number", required: true, on: true, min: 0, max: 2000000, hint: "In ₹ / month (e.g. 50000). Put 0 if you're a student or between jobs." },
-  { step: "comp", id: "ectc", label: "Expected monthly pay (₹)", type: "number", required: true, on: true, min: 0, max: 2000000, hint: "In ₹ / month (e.g. 65000)." },
+  { step: "comp", id: "ctc", label: "Current monthly pay (₹)", type: "number", required: true, on: true, min: 0, max: 2000000, hint: "In ₹ / month. Put 0 if you're a student or a freelancer." },
+  { step: "comp", id: "ectc", label: "Expected monthly pay (₹)", type: "number", required: true, on: true, min: 0, max: 2000000, hint: "In ₹ / month." },
   { step: "comp", id: "negotiable", label: "Is that negotiable?", type: "yesno", required: false, on: true },
   { step: "exp", id: "total", label: "Total experience (years)", type: "number", required: true, on: true, min: 0, max: 40 },
   { step: "exp", id: "rel", label: "Relevant experience (years)", type: "number", required: true, on: true, min: 0, max: 40 },
@@ -945,8 +944,8 @@ export const STEPS6: HiringStepItem[] = [
 ];
 
 export const PERMS: Record<"admin" | "recruiter" | "hm", DashboardRolePermission> = {
-  admin: { label: "HR Admin", tabs: ["overview", "applicants", "pipeline", "roles", "form", "exports"] },
-  recruiter: { label: "Recruiter", tabs: ["overview", "applicants", "pipeline", "roles", "exports"] },
+  admin: { label: "HR Admin", tabs: ["overview", "applicants", "pipeline", "departments", "roles", "form", "exports"] },
+  recruiter: { label: "Recruiter", tabs: ["overview", "applicants", "pipeline", "departments", "roles", "exports"] },
   hm: { label: "Hiring manager, Creative Team", tabs: ["overview", "applicants", "pipeline"], scope: "Creative Team", hidePay: true },
 };
 
@@ -955,6 +954,7 @@ export const TABNAMES: Record<string, string> = {
   applicants: "Applicants",
   pipeline: "Pipeline",
   roles: "Roles",
+  departments: "Departments",
   form: "Form builder",
   exports: "Google Sheet",
 };
