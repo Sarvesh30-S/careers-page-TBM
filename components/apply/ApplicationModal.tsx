@@ -636,7 +636,10 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
           </select>
         );
 
-      case "dept":
+      case "dept": {
+        const deptOptions = Array.from(
+          new Set([...DEPTS, ...roles.map((r) => r.dept).filter(Boolean)])
+        );
         return (
           <select
             id={id}
@@ -648,13 +651,14 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
             onChange={(e) => handleInputChange("dept", e.target.value)}
             onBlur={() => handleBlur(f.id)}
           >
-            {DEPTS.map((d) => (
+            {deptOptions.map((d) => (
               <option key={d} value={d}>
                 {d}
               </option>
             ))}
           </select>
         );
+      }
 
       case "role": {
         const teamRoles = openRoles.filter((r) => r.dept === values.dept);
