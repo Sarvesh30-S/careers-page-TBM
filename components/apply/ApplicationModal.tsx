@@ -643,12 +643,6 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
             name="dept"
             value={v}
             required={true}
-            disabled={Boolean(roleId)}
-            style={
-              roleId
-                ? { opacity: 0.78, cursor: "not-allowed", backgroundColor: "var(--soft)" }
-                : undefined
-            }
             aria-invalid={isBad}
             aria-describedby={`e-${f.id}${f.hint ? ` h-${f.id}` : ""}`}
             onChange={(e) => handleInputChange("dept", e.target.value)}
@@ -670,12 +664,6 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
             name="role"
             value={v}
             required={true}
-            disabled={Boolean(roleId)}
-            style={
-              roleId
-                ? { opacity: 0.78, cursor: "not-allowed", backgroundColor: "var(--soft)" }
-                : undefined
-            }
             aria-invalid={isBad}
             aria-describedby={`e-${f.id}${f.hint ? ` h-${f.id}` : ""}`}
             onChange={(e) => handleInputChange("role", e.target.value)}

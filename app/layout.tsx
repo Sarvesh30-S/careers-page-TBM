@@ -22,6 +22,14 @@ export const metadata: Metadata = {
   title: "Careers at TBM",
   description:
     "Curiosity gets you hired. Careers at TheBoredMonkey, Lower Parel, Mumbai.",
+  formatDetection: {
+    telephone: false,
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Careers at TBM",
+  },
   icons: {
     icon: [
       { url: "/theboredmonkey-tbm-badge.png", type: "image/png" },
@@ -35,6 +43,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
