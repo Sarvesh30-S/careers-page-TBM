@@ -141,30 +141,32 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       lastActiveElementRef.current = document.activeElement as HTMLElement | null;
       document.body.style.overflow = "hidden";
 
-      // Check draft
+      // Check draft (skip in previewMode so preview always starts at step 1)
       let restored = false;
-      try {
-        const raw = localStorage.getItem(DRAFT_KEY);
-        if (raw) {
-          const draft = JSON.parse(raw);
-          if (draft && draft.v && draft.v.role === (roleId || selectedRole.id)) {
-            setValues({
-              dept: selectedRole.dept,
-              role: selectedRole.id,
-              ...draft.v,
-            });
-            setStep(Math.min(draft.step || 0, visibleSteps.length - 1));
-            setSavedAt(draft.at || null);
-            setIsSubmitted(false);
-            setErrors({});
-            restored = true;
-            setTimeout(() => {
-              onToast("Picked up where you left off.");
-            }, 300);
+      if (!previewMode) {
+        try {
+          const raw = localStorage.getItem(DRAFT_KEY);
+          if (raw) {
+            const draft = JSON.parse(raw);
+            if (draft && draft.v && draft.v.role === (roleId || selectedRole.id)) {
+              setValues({
+                dept: selectedRole.dept,
+                role: selectedRole.id,
+                ...draft.v,
+              });
+              setStep(Math.min(draft.step || 0, visibleSteps.length - 1));
+              setSavedAt(draft.at || null);
+              setIsSubmitted(false);
+              setErrors({});
+              restored = true;
+              setTimeout(() => {
+                onToast("Picked up where you left off.");
+              }, 300);
+            }
           }
+        } catch (e) {
+          console.error("Draft read error", e);
         }
-      } catch (e) {
-        console.error("Draft read error", e);
       }
 
       if (!restored) {
@@ -194,7 +196,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       document.body.style.overflow = "";
       lastActiveElementRef.current?.focus?.();
     }
-  }, [isOpen, roleId, selectedRole, visibleSteps.length, onToast]);
+  }, [isOpen, roleId, selectedRole, visibleSteps.length, onToast, previewMode]);
 
   // Escape key handler
   useEffect(() => {
@@ -213,7 +215,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
   // Autosave to localStorage
   const autosave = useCallback(
     (newValues: Record<string, any>, currentStep: number) => {
-      if (isSubmitted) return;
+      if (isSubmitted || previewMode) return;
       try {
         const now = new Date().toISOString();
         const { resume, ...serializable } = newValues;
@@ -230,7 +232,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         console.error("Autosave error", e);
       }
     },
-    [file, isSubmitted]
+    [file, isSubmitted, previewMode]
   );
 
   // Field validation logic (matches reference/app.js)
