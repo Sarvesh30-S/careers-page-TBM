@@ -10,7 +10,7 @@ interface DbRoleRow {
   exp_min: number | null;
   exp_max: number | null;
   pay: string | null;
-  status: "Open" | "Closed";
+  status: "Open" | "On Hold" | "Closed";
   problem: string | null;
   data: Partial<Role> | null;
 }
@@ -40,7 +40,7 @@ function rowToRole(row: DbRoleRow): Role {
     type: row.type || base.type || "Full-time",
     exp: [expMin, expMax],
     pay: row.pay ?? base.pay ?? "",
-    status: row.status === "Closed" ? "Closed" : "Open",
+    status: row.status === "Closed" ? "Closed" : row.status === "On Hold" ? "On Hold" : "Open",
     problem: row.problem ?? base.problem ?? "",
     location: base.location ?? "Lower Parel, Mumbai",
     resp: base.resp ?? [],

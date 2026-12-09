@@ -24,7 +24,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const role = (await req.json()) as Role;
-    if (!role?.id || !role?.title || (role.status !== "Open" && role.status !== "Closed")) {
+    if (!role?.id || !role?.title || !["Open", "On Hold", "Closed"].includes(role.status)) {
       return NextResponse.json({ error: "Invalid role payload" }, { status: 400 });
     }
     const saved = await upsertRoleInDb(role);

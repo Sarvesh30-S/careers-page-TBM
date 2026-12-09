@@ -39,7 +39,7 @@ export const RolesView: React.FC<RolesViewProps> = ({
     must: "",
     nice: "",
     metrics: "",
-    status: "Open" as "Open" | "Closed",
+    status: "Open" as Role["status"],
   });
 
   const handleOpenNewRole = () => {
@@ -88,16 +88,26 @@ export const RolesView: React.FC<RolesViewProps> = ({
     setIsDrawerOpen(true);
   };
 
-  const handleToggleStatus = (r: Role) => {
+  const handleChangeStatus = (r: Role, newStatus: Role["status"]) => {
     const updated: Role = {
       ...r,
-      status: r.status === "Open" ? "Closed" : "Open",
+      status: newStatus,
     };
     onSaveRole(updated);
     onToast(
       `${r.title} is now ${updated.status.toLowerCase()}. Updated on site.`
     );
   };
+
+  const STATUS_ORDER: Record<Role["status"], number> = {
+    Open: 0,
+    "On Hold": 1,
+    Closed: 2,
+  };
+
+  const sortedRoles = [...roles].sort(
+    (a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9)
+  );
 
   const handleAiDraft = () => {
     if (!aiBullets.trim()) return;
@@ -207,7 +217,7 @@ export const RolesView: React.FC<RolesViewProps> = ({
             </tr>
           </thead>
           <tbody>
-            {roles.map((r) => {
+            {sortedRoles.map((r) => {
               const roleApps = applicants.filter((a) => a.role === r.id);
               return (
                 <tr key={r.id} tabIndex={0} data-editrole={r.id}>
@@ -221,37 +231,51 @@ export const RolesView: React.FC<RolesViewProps> = ({
                   <td>{r.type}</td>
                   <td className="num">{roleApps.length}</td>
                   <td>
-                    <span
-                      className="stage"
-                      data-s={r.status === "Open" ? "Interview" : "Rejected"}
-                    >
+                    <span className="stage" data-s={r.status}>
                       {r.status}
                     </span>
                   </td>
-                  <td style={{ whiteSpace: "nowrap" }}>
-                    <button
-                      className="link small"
-                      type="button"
-                      onClick={() => setViewingRole(r)}
-                    >
-                      View
-                    </button>{" "}
-                    ·{" "}
-                    <button
-                      className="link small"
-                      type="button"
-                      onClick={() => handleEditRole(r)}
-                    >
-                      Edit
-                    </button>{" "}
-                    ·{" "}
-                    <button
-                      className="link small"
-                      type="button"
-                      onClick={() => handleToggleStatus(r)}
-                    >
-                      {r.status === "Open" ? "Close" : "Reopen"}
-                    </button>
+                  <td>
+                    <div className="role-acts">
+                      <button
+                        className="ract-btn"
+                        type="button"
+                        onClick={() => setViewingRole(r)}
+                      >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                        View
+                      </button>
+                      <button
+                        className="ract-btn"
+                        type="button"
+                        onClick={() => handleEditRole(r)}
+                      >
+                        <svg width="12.5" height="12.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                        </svg>
+                        Edit
+                      </button>
+                      <div className="rstat-seg" role="group" aria-label={`Status for ${r.title}`}>
+                        {(["Open", "On Hold", "Closed"] as Role["status"][]).map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            className={`rstat-opt ${r.status === st ? "active" : ""}`}
+                            data-st={st}
+                            aria-pressed={r.status === st}
+                            onClick={() => {
+                              if (r.status !== st) handleChangeStatus(r, st);
+                            }}
+                          >
+                            {st === "On Hold" ? "Hold" : st}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </td>
                 </tr>
               );
@@ -480,11 +504,12 @@ export const RolesView: React.FC<RolesViewProps> = ({
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      status: e.target.value as "Open" | "Closed",
+                      status: e.target.value as Role["status"],
                     })
                   }
                 >
                   <option value="Open">Open</option>
+                  <option value="On Hold">On Hold</option>
                   <option value="Closed">Closed</option>
                 </select>
               </div>
@@ -538,10 +563,7 @@ export const RolesView: React.FC<RolesViewProps> = ({
 
             <div className="db" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-                <span
-                  className="stage"
-                  data-s={viewingRole.status === "Open" ? "Interview" : "Rejected"}
-                >
+                <span className="stage" data-s={viewingRole.status}>
                   {viewingRole.status}
                 </span>
                 <span className="small muted">

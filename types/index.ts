@@ -25,7 +25,7 @@ export interface Role {
   location?: string;
   exp: [number, number];
   pay: string;
-  status: "Open" | "Closed";
+  status: "Open" | "On Hold" | "Closed";
   problem: string;
   resp: string[];
   must: string[];
