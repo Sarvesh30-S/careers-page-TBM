@@ -144,13 +144,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const maxFun = fun[0]?.[1] || 0;
   const maxDept = depts[0]?.[1] || 0;
   const topDept = depts[0]?.[0];
-  const hasDrop = drop > 0 && scopedApps.length > 0;
-  const dropFrom = hasDrop ? fun[drop - 1][0] : "";
-  const dropTo = hasDrop ? fun[drop][0] : "";
-  const dropPct =
-    hasDrop && fun[drop - 1][1] > 0
-      ? Math.round(((fun[drop - 1][1] - fun[drop][1]) / fun[drop - 1][1]) * 100)
-      : 0;
 
   return (
     <div>
@@ -161,7 +154,6 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         <p className="dsub ov-sub">
           {permission.scope ? `${permission.scope} · ` : ""}
           {scopedApps.length} applicants in the system
-          {hasDrop && dropPct > 0 ? ` · ${dropPct}% drop-off at ${dropTo}` : ""}
           {topDept ? ` · Highest interest in ${topDept}` : ""}
         </p>
       </div>
@@ -234,10 +226,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               const sharePct = scopedApps.length > 0 ? Math.round((n / scopedApps.length) * 100) : 0;
               const isDrop = i === drop && scopedApps.length > 0;
               return (
-                <div key={label} className={`bar ov-bar ${isDrop ? "is-drop" : ""}`}>
+                <div key={label} className="bar ov-bar">
                   <span className="ov-bar-lbl">
                     {label}
-                    {isDrop && <small className="ov-drop-tag">Drop-off</small>}
                   </span>
                   <span className="track">
                     <i

@@ -432,8 +432,6 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
   applicants,
   onToast,
 }) => {
-  const [webhookUrl, setWebhookUrl] = useState("");
-  const [inputUrl, setInputUrl] = useState("");
   const [isConnected, setIsConnected] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -443,11 +441,10 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
     }
   });
   const [isChecking, setIsChecking] = useState(!isConnected);
-  const [isSaving, setIsSaving] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncedCount, setSyncedCount] = useState<number | null>(null);
 
-  // Load existing webhook connection from DB on mount
+  // Load existing webhook connection from DB/env on mount
   useEffect(() => {
     let active = true;
     fetch(withBasePath("/api/sync/sheets"), {
@@ -459,8 +456,6 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
       .then((d) => {
         if (!active) return;
         if (d.webhookUrl) {
-          setWebhookUrl(d.webhookUrl);
-          setInputUrl(d.webhookUrl);
           setIsConnected(true);
           try {
             sessionStorage.setItem("tbm-sheet-connected", "1");
@@ -480,54 +475,6 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
       active = false;
     };
   }, []);
-
-  const handleConnect = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inputUrl.trim()) {
-      onToast("Please enter a Google Apps Script Webhook URL.");
-      return;
-    }
-    setIsSaving(true);
-    try {
-      const res = await fetch(withBasePath("/api/sync/sheets"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "save_webhook", url: inputUrl.trim() }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        setWebhookUrl(inputUrl.trim());
-        setIsConnected(true);
-        onToast("Google Sheet connected! Continuous sync is active.");
-      } else {
-        onToast("Connection failed: " + (data.error || "Unknown error"));
-      }
-    } catch (err: any) {
-      onToast("Error saving connection: " + err.message);
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleDisconnect = async () => {
-    if (!confirm("Are you sure you want to disconnect Google Sheets? Continuous auto-sync will stop.")) return;
-    setIsSaving(true);
-    try {
-      await fetch(withBasePath("/api/sync/sheets"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "save_webhook", url: "" }),
-      });
-      setWebhookUrl("");
-      setInputUrl("");
-      setIsConnected(false);
-      onToast("Google Sheet disconnected.");
-    } catch (err: any) {
-      onToast("Error disconnecting: " + err.message);
-    } finally {
-      setIsSaving(false);
-    }
-  };
 
   const handleSyncAll = async () => {
     setIsSyncing(true);
@@ -612,75 +559,27 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
             </p>
           </div>
 
-          {isConnected && (
-            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-              <a
-                href={MASTER_SHEET_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn ghost sm"
-                style={{ minHeight: "38px", textDecoration: "none" }}
-              >
-                Open Sheet ↗
-              </a>
-              <button
-                type="button"
-                className="btn primary sm"
-                onClick={handleSyncAll}
-                disabled={isSyncing}
-                style={{ minHeight: "38px" }}
-              >
-                {isSyncing ? "Syncing..." : "Sync Now"}
-              </button>
-            </div>
-          )}
+          <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+            <a
+              href={MASTER_SHEET_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn ghost sm"
+              style={{ minHeight: "38px", textDecoration: "none" }}
+            >
+              Open Sheet ↗
+            </a>
+            <button
+              type="button"
+              className="btn primary sm"
+              onClick={handleSyncAll}
+              disabled={isSyncing}
+              style={{ minHeight: "38px" }}
+            >
+              {isSyncing ? "Syncing..." : "Sync Now"}
+            </button>
+          </div>
         </div>
-
-        {/* Connection Setup Form - only displayed once confirmed not connected */}
-        {!isConnected && !isChecking && (
-          <form
-            onSubmit={handleConnect}
-            style={{
-              marginTop: "24px",
-              paddingTop: "20px",
-              borderTop: "1px solid var(--line)",
-            }}
-          >
-            <label style={{ display: "block", fontSize: "13px", fontWeight: 600, color: "var(--ink)", marginBottom: "8px" }}>
-              Google Apps Script Webhook URL
-            </label>
-            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-              <input
-                type="url"
-                value={inputUrl}
-                onChange={(e) => setInputUrl(e.target.value)}
-                placeholder="https://script.google.com/macros/s/.../exec"
-                style={{
-                  flex: "1 1 300px",
-                  padding: "10px 14px",
-                  fontSize: "14px",
-                  borderRadius: "8px",
-                  border: "1px solid var(--line)",
-                  background: "var(--bg)",
-                  color: "var(--ink)",
-                  outline: "none",
-                }}
-                required
-              />
-              <button
-                type="submit"
-                className="btn primary sm"
-                disabled={isSaving}
-                style={{ minHeight: "38px" }}
-              >
-                {isSaving ? "Connecting..." : "Connect Sheet"}
-              </button>
-            </div>
-            <p style={{ margin: "8px 0 0", fontSize: "12.5px", color: "var(--muted)" }}>
-              Paste the Web App URL from Google Sheets (<strong>Extensions &gt; Apps Script &gt; Deploy as Web App</strong>). Done once and it stays connected forever.
-            </p>
-          </form>
-        )}
       </div>
     </div>
   );
