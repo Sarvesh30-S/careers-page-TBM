@@ -528,54 +528,59 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
   };
 
   return (
-    <div style={{ maxWidth: "800px" }}>
-      <h1>Google Sheet Integration</h1>
+    <div style={{ maxWidth: "680px" }}>
+      <h1>Google Sheet</h1>
       <p className="dsub">
-        One-time connection with your Master Google Sheet (<strong>career page data</strong>). Automatically prevents duplicate entries by updating existing records by Reference ID.
+        Live sync with your Master Google Sheet.
       </p>
 
-      {/* Main Connection Status Card */}
+      {/* Main Connection Card */}
       <div
         className="blk"
         style={{
           marginTop: "24px",
-          padding: "28px",
-          border: isConnected ? "1px solid rgba(31, 122, 77, 0.3)" : "1px solid var(--line)",
+          padding: "24px 28px",
+          border: "1px solid var(--line)",
           background: "var(--panel)",
           borderRadius: "16px",
-          boxShadow: "0 2px 12px rgba(0, 0, 0, 0.03)",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: "16px",
+          }}
+        >
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
               <span
                 style={{
                   display: "inline-block",
-                  width: "10px",
-                  height: "10px",
+                  width: "8px",
+                  height: "8px",
                   borderRadius: "50%",
-                  background: isConnected ? "var(--good, #1F7A4D)" : "#999",
-                  boxShadow: isConnected ? "0 0 0 4px rgba(31, 122, 77, 0.15)" : "none",
+                  background: isConnected ? "var(--good, #1F7A4D)" : "var(--muted)",
                 }}
               />
-              <span style={{ fontSize: "14px", fontWeight: 600, color: isConnected ? "var(--good, #1F7A4D)" : "var(--muted)" }}>
-                {isConnected ? "Connected & Auto-Syncing (Zero Duplicates)" : "Not Connected"}
+              <span
+                style={{
+                  fontSize: "13px",
+                  fontWeight: 600,
+                  color: isConnected ? "var(--good, #1F7A4D)" : "var(--muted)",
+                }}
+              >
+                {isConnected ? "Connected" : "Not connected"}
               </span>
             </div>
-            <h2 style={{ fontSize: "20px", fontWeight: 600, margin: "0 0 6px 0", color: "var(--ink)" }}>
-              Master Sheet: career page data
+            <h2 style={{ fontSize: "20px", fontWeight: 600, margin: "0 0 4px 0", color: "var(--ink)" }}>
+              career page data
             </h2>
-            <p style={{ margin: 0, fontSize: "14px", color: "var(--muted)", lineHeight: 1.5 }}>
-              <a
-                href="https://docs.google.com/spreadsheets/d/1ppNaYzFK2U3tWVbHICctnVadpfyui131qyyFJkUDJSs/edit"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "var(--accent)", textDecoration: "underline", fontWeight: 500 }}
-              >
-                Open Google Sheet ↗
-              </a>{" "}
-              — Continuous sync appends new candidates and updates existing candidates in place.
+            <p className="small muted" style={{ margin: 0 }}>
+              {applicants.length} applicants
+              {syncedCount !== null ? ` · ${syncedCount} synced` : ""}
             </p>
           </div>
 
@@ -586,15 +591,9 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn ghost sm"
-                style={{ minHeight: "38px", display: "inline-flex", alignItems: "center", gap: "6px" }}
+                style={{ minHeight: "38px", textDecoration: "none" }}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <rect width="18" height="18" x="3" y="3" rx="2" />
-                  <path d="M3 9h18" />
-                  <path d="M9 21V9" />
-                </svg>
-                <span>Open Google Sheet</span>
-                <span aria-hidden="true">↗</span>
+                Open Sheet ↗
               </a>
               <button
                 type="button"
@@ -603,137 +602,11 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
                 disabled={isSyncing}
                 style={{ minHeight: "38px" }}
               >
-                {isSyncing ? "Syncing..." : "Sync All Applicants Now"}
+                {isSyncing ? "Syncing..." : "Sync Now"}
               </button>
             </div>
           )}
         </div>
-
-        {/* Master Sheet Link Highlight Box */}
-        <div
-          style={{
-            marginTop: "20px",
-            padding: "14px 18px",
-            borderRadius: "10px",
-            background: "var(--soft)",
-            border: "1px solid var(--line)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "12px",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px", minWidth: 0, flex: "1 1 300px" }}>
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#1F7A4D"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ flexShrink: 0 }}
-            >
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-              <line x1="16" y1="13" x2="8" y2="13" />
-              <line x1="16" y1="17" x2="8" y2="17" />
-              <polyline points="10 9 9 9 8 9" />
-            </svg>
-            <div style={{ minWidth: 0 }}>
-              <span style={{ fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.06em", color: "var(--muted)", fontWeight: 600, display: "block" }}>
-                Master Google Sheet Link
-              </span>
-              <a
-                href={MASTER_SHEET_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  fontSize: "13.5px",
-                  color: "var(--ink)",
-                  fontWeight: 500,
-                  textDecoration: "underline",
-                  wordBreak: "break-all",
-                }}
-              >
-                {MASTER_SHEET_URL}
-              </a>
-            </div>
-          </div>
-          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-            <button
-              type="button"
-              className="btn ghost sm"
-              style={{ minHeight: "32px", fontSize: "12px", padding: "0 12px" }}
-              onClick={() => {
-                if (typeof navigator !== "undefined" && navigator.clipboard) {
-                  navigator.clipboard.writeText(MASTER_SHEET_URL);
-                  onToast("Google Sheet link copied to clipboard!");
-                }
-              }}
-            >
-              Copy Link
-            </button>
-            <a
-              href={MASTER_SHEET_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn primary sm"
-              style={{ minHeight: "32px", fontSize: "12px", padding: "0 14px", textDecoration: "none" }}
-            >
-              Open Sheet ↗
-            </a>
-          </div>
-        </div>
-
-        {/* Sync Summary details */}
-        {isConnected && (
-          <div
-            style={{
-              marginTop: "24px",
-              paddingTop: "20px",
-              borderTop: "1px solid var(--line)",
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-              gap: "16px",
-            }}
-          >
-            <div>
-              <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
-                Continuous Sync
-              </span>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", fontWeight: 500, color: "var(--ink)" }}>
-                ● Real-time webhook
-              </p>
-            </div>
-            <div>
-              <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
-                Deduplication Mode
-              </span>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", fontWeight: 500, color: "var(--good, #1F7A4D)" }}>
-                ✓ Upsert by Ref ID
-              </p>
-            </div>
-            <div>
-              <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
-                Category Tabs
-              </span>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", fontWeight: 500, color: "var(--ink)" }}>
-                9 Department tabs
-              </p>
-            </div>
-            <div>
-              <span style={{ fontSize: "12px", color: "var(--muted)", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: 600 }}>
-                Applicants In Database
-              </span>
-              <p style={{ margin: "4px 0 0", fontSize: "14px", fontWeight: 500, color: "var(--ink)" }}>
-                {applicants.length} total {syncedCount !== null ? `(${syncedCount} synced)` : ""}
-              </p>
-            </div>
-          </div>
-        )}
 
         {/* Connection Setup Form - only displayed when not yet connected */}
         {!isConnected && (
