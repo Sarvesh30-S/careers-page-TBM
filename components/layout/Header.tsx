@@ -8,9 +8,9 @@ const NAV_ITEMS = [
   { href: "#top", label: "Careers" },
   { href: "#life", label: "TBM Tribe" },
   { href: "#think", label: "How we think" },
-  { href: "#values", label: "Core values" },
+  { href: "#values", label: "Our core values" },
   { href: "#roles", label: "Open roles", className: "nav-roles" },
-  { href: "#contact", label: "Contacts" },
+  { href: "#contact", label: "Contact us" },
 ];
 
 export default function Header() {
