@@ -27,6 +27,27 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onViewSite,
   onLogout,
 }) => {
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!notifOpen) return;
+    const onDocClick = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) {
+        setNotifOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNotifOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    window.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      window.removeEventListener("keydown", onEsc);
+    };
+  }, [notifOpen]);
+
   const tabsRef = useRef<HTMLDivElement>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [pill, setPill] = useState<{ left: number; width: number; ready: boolean }>({
@@ -124,22 +145,56 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         </div>
 
         <div className="who">
-          <button
-            type="button"
-            className={`notif-alert ${unseenCount > 0 ? "has-new" : ""}`}
-            onClick={() => {
-              onMarkAllSeen?.();
-              onTabChange("applicants");
-            }}
-            title={unseenCount > 0 ? "View new candidates" : "View applicants"}
-          >
-            <span className={`notif-alert-dot ${unseenCount > 0 ? "on" : ""}`} aria-hidden="true" />
-            <span>
-              {unseenCount > 0
-                ? `${unseenCount} new ${unseenCount === 1 ? "candidate" : "candidates"}`
-                : "No new candidates"}
-            </span>
-          </button>
+          <div className="notif-wrap" ref={notifRef}>
+            <button
+              type="button"
+              className={`notif-bell ${unseenCount > 0 ? "has-new" : ""}`}
+              aria-label={
+                unseenCount > 0
+                  ? `${unseenCount} new ${unseenCount === 1 ? "candidate" : "candidates"}`
+                  : "Notifications"
+              }
+              aria-expanded={notifOpen}
+              onClick={() => setNotifOpen((prev) => !prev)}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {unseenCount > 0 && (
+                <span className="notif-count">{unseenCount}</span>
+              )}
+            </button>
+
+            {notifOpen && (
+              <div className="notif-alert-box" role="status">
+                <p>
+                  {unseenCount > 0 ? (
+                    <>
+                      <strong>{unseenCount}</strong> new{" "}
+                      {unseenCount === 1 ? "candidate" : "candidates"} registered.
+                    </>
+                  ) : (
+                    "No new candidates registered."
+                  )}
+                </p>
+                {unseenCount > 0 && (
+                  <button
+                    type="button"
+                    className="btn primary sm"
+                    style={{ width: "100%", marginTop: "10px", minHeight: "34px" }}
+                    onClick={() => {
+                      setNotifOpen(false);
+                      onMarkAllSeen?.();
+                      onTabChange("applicants");
+                    }}
+                  >
+                    View applicants
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
 
           <span className="hide-m who-user">
             {user?.picture ? (
