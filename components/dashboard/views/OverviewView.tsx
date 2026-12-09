@@ -93,45 +93,79 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         {scopedApps.length} applicants in the system.
       </p>
 
-      {/* 4 KPIs */}
-      <div className="kpis">
-        <div className="kpi">
+      {/* 4 KPI Cards */}
+      <div className="ov-kpis">
+        <div className="ov-kpi">
+          <div className="ov-kpi-top">
+            <span className="ov-kpi-lbl">Open roles</span>
+            <span className="ov-pill good">Live</span>
+          </div>
           <b>{openRolesCount}</b>
-          <span>Open roles</span>
+          <span className="ov-kpi-sub">Active on careers page</span>
         </div>
-        <div className="kpi">
+
+        <div className="ov-kpi">
+          <div className="ov-kpi-top">
+            <span className="ov-kpi-lbl">Total applicants</span>
+            {newLastWeek > 0 && (
+              <span className="ov-pill accent">+{newLastWeek} this week</span>
+            )}
+          </div>
           <b>{scopedApps.length}</b>
-          <span>Total applicants · {newLastWeek} in last 7 days</span>
+          <span className="ov-kpi-sub">{newLastWeek} received in last 7 days</span>
         </div>
-        <div className="kpi">
+
+        <div className="ov-kpi">
+          <div className="ov-kpi-top">
+            <span className="ov-kpi-lbl">Median time-to-hire</span>
+            <span className="ov-pill">Target 22d</span>
+          </div>
           <b>{tth != null ? `${tth}d` : "—"}</b>
-          <span>Median time-to-hire · target 22d</span>
+          <span className="ov-kpi-sub">From application to hire</span>
         </div>
-        <div className="kpi">
+
+        <div className="ov-kpi">
+          <div className="ov-kpi-top">
+            <span className="ov-kpi-lbl">In interview</span>
+            <span className="ov-pill">Active</span>
+          </div>
           <b>{inInterviewCount}</b>
-          <span>In interview right now</span>
+          <span className="ov-kpi-sub">Candidates in interview stage</span>
         </div>
       </div>
 
-      {/* 2 Comparison Blocks */}
-      <div className="cols">
+      {/* 2 Comparison Cards */}
+      <div className="cols ov-cols">
         {/* Funnel */}
-        <div className="blk">
-          <h2>Funnel by stage</h2>
-          <p className="so">People who reached each stage.</p>
-          <div className="bars">
+        <div className="blk ov-card">
+          <div className="ov-card-head">
+            <div>
+              <h2>Funnel by stage</h2>
+              <p className="so">People who reached each stage.</p>
+            </div>
+            <span className="ov-pill">{scopedApps.length} total</span>
+          </div>
+          <div className="bars ov-bars">
             {fun.map(([label, n], i) => {
-              const widthPct = maxFun ? Math.max(2, (n / maxFun) * 100) : 0;
+              const widthPct = maxFun && n > 0 ? Math.max(4, (n / maxFun) * 100) : 0;
+              const sharePct = scopedApps.length > 0 ? Math.round((n / scopedApps.length) * 100) : 0;
+              const isDrop = i === drop && scopedApps.length > 0;
               return (
-                <div key={label} className="bar">
-                  <span>{label}</span>
+                <div key={label} className={`bar ov-bar ${isDrop ? "is-drop" : ""}`}>
+                  <span className="ov-bar-lbl">
+                    {label}
+                    {isDrop && <small className="ov-drop-tag">Drop-off</small>}
+                  </span>
                   <span className="track">
                     <i
-                      className={i === drop && scopedApps.length > 0 ? "hi" : ""}
+                      className={isDrop ? "hi" : ""}
                       style={{ width: `${widthPct}%` }}
                     />
                   </span>
-                  <em>{n}</em>
+                  <em>
+                    {n}
+                    <small>{sharePct}%</small>
+                  </em>
                 </div>
               );
             })}
@@ -139,20 +173,32 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </div>
 
         {/* Departments */}
-        <div className="blk">
-          <h2>Applicants by department</h2>
-          <p className="so">Where interest is, and isn&apos;t.</p>
-          <div className="bars">
+        <div className="blk ov-card">
+          <div className="ov-card-head">
+            <div>
+              <h2>Applicants by department</h2>
+              <p className="so">Where interest is, and isn&apos;t.</p>
+            </div>
+            <span className="ov-pill">{depts.length} teams</span>
+          </div>
+          <div className="bars ov-bars">
             {depts.length > 0 ? (
-              depts.map(([label, n]) => {
-                const widthPct = maxDept ? Math.max(2, (n / maxDept) * 100) : 0;
+              depts.map(([label, n], idx) => {
+                const widthPct = maxDept && n > 0 ? Math.max(4, (n / maxDept) * 100) : 0;
+                const sharePct = scopedApps.length > 0 ? Math.round((n / scopedApps.length) * 100) : 0;
                 return (
-                  <div key={label} className="bar">
-                    <span>{label}</span>
+                  <div key={label} className="bar ov-bar">
+                    <span className="ov-bar-lbl">{label}</span>
                     <span className="track">
-                      <i style={{ width: `${widthPct}%` }} />
+                      <i
+                        className={idx === 0 ? "top" : ""}
+                        style={{ width: `${widthPct}%` }}
+                      />
                     </span>
-                    <em>{n}</em>
+                    <em>
+                      {n}
+                      <small>{sharePct}%</small>
+                    </em>
                   </div>
                 );
               })
