@@ -53,6 +53,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
 }) => {
   const [mounted, setMounted] = useState<boolean>(false);
   const [liveFields, setLiveFields] = useState<FormField[]>(fields ?? FIELDS);
+  const [liveDepartments, setLiveDepartments] = useState<string[]>([...DEPTS]);
   const [step, setStep] = useState<number>(0);
   const [values, setValues] = useState<Record<string, any>>({});
   const [file, setFile] = useState<File | null>(null);
@@ -98,16 +99,69 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       })
       .catch(() => {});
 
+    try {
+      const rawDepts = localStorage.getItem("tbm-dash-depts");
+      if (rawDepts) {
+        const parsedDepts = JSON.parse(rawDepts);
+        if (Array.isArray(parsedDepts) && parsedDepts.length > 0) {
+          setLiveDepartments(parsedDepts);
+        }
+      }
+    } catch {
+      // ignore
+    }
+
+    fetch("/careers/api/departments", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.departments)) {
+          setLiveDepartments(data.departments);
+          try {
+            localStorage.setItem("tbm-dash-depts", JSON.stringify(data.departments));
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
+
     const onFieldsUpdated = (e: Event) => {
       const detail = (e as CustomEvent<FormField[]>).detail;
       if (Array.isArray(detail)) setLiveFields(detail);
     };
+    const onDeptsUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<string[]>).detail;
+      if (Array.isArray(detail)) setLiveDepartments(detail);
+    };
     window.addEventListener("tbm-fields-updated", onFieldsUpdated);
+    window.addEventListener("tbm-depts-updated", onDeptsUpdated);
     return () => {
       active = false;
       window.removeEventListener("tbm-fields-updated", onFieldsUpdated);
+      window.removeEventListener("tbm-depts-updated", onDeptsUpdated);
     };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let active = true;
+    fetch("/careers/api/departments", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.departments)) {
+          setLiveDepartments(data.departments);
+          try {
+            localStorage.setItem("tbm-dash-depts", JSON.stringify(data.departments));
+          } catch {
+            // ignore
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isOpen]);
 
   const sheetRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -638,7 +692,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
 
       case "dept": {
         const deptOptions = Array.from(
-          new Set([...DEPTS, ...roles.map((r) => r.dept).filter(Boolean)])
+          new Set([...liveDepartments, ...roles.map((r) => r.dept).filter(Boolean)])
         );
         return (
           <select
