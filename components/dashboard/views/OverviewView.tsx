@@ -92,22 +92,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   return (
     <div>
       <div className="ov-hero">
-        <span className="ov-kicker">
-          <i className="ov-pulse" aria-hidden="true" />
-          Inside the tribe
-        </span>
         <h1>
-          {hasDrop ? (
-            <>
-              Most candidates drop between{" "}
-              <span className="ov-hl">{dropFrom}</span> and{" "}
-              <span className="ov-hl">{dropTo}</span>.
-            </>
-          ) : (
-            <>
-              Hiring at a <span className="ov-hl">glance</span>.
-            </>
-          )}
+          Inside the <span className="ov-hl">tribe</span>.
         </h1>
         <p className="dsub ov-sub">
           {permission.scope ? `${permission.scope} · ` : ""}
