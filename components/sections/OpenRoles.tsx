@@ -120,13 +120,51 @@ export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
       const detail = (e as CustomEvent<string[]>).detail;
       if (Array.isArray(detail)) setDepartments(detail);
     };
+    const refreshLive = () => {
+      fetch(withBasePath("/api/roles"), { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (active && data?.success && Array.isArray(data.roles)) {
+            setAllRoles(data.roles);
+            try {
+              localStorage.setItem("tbm-dash-roles", JSON.stringify(data.roles));
+            } catch {
+              // ignore storage quota
+            }
+          }
+        })
+        .catch(() => {});
+
+      fetch(withBasePath("/api/departments"), { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (active && data?.success && Array.isArray(data.departments)) {
+            setDepartments(data.departments);
+            try {
+              localStorage.setItem("tbm-dash-depts", JSON.stringify(data.departments));
+            } catch {
+              // ignore
+            }
+          }
+        })
+        .catch(() => {});
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        refreshLive();
+      }
+    };
+
     window.addEventListener("tbm-depts-updated", onDeptsUpdated);
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
       active = false;
       window.removeEventListener("tbm-roles-updated", onRolesUpdated);
       window.removeEventListener("tbm-depts-updated", onDeptsUpdated);
       window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, []);
 

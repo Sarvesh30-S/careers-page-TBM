@@ -434,13 +434,22 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
 }) => {
   const [webhookUrl, setWebhookUrl] = useState("");
   const [inputUrl, setInputUrl] = useState("");
-  const [isConnected, setIsConnected] = useState(false);
+  const [isConnected, setIsConnected] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return sessionStorage.getItem("tbm-sheet-connected") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [isChecking, setIsChecking] = useState(!isConnected);
   const [isSaving, setIsSaving] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncedCount, setSyncedCount] = useState<number | null>(null);
 
   // Load existing webhook connection from DB on mount
   useEffect(() => {
+    let active = true;
     fetch(withBasePath("/api/sync/sheets"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -448,13 +457,28 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
     })
       .then((r) => r.json())
       .then((d) => {
+        if (!active) return;
         if (d.webhookUrl) {
           setWebhookUrl(d.webhookUrl);
           setInputUrl(d.webhookUrl);
           setIsConnected(true);
+          try {
+            sessionStorage.setItem("tbm-sheet-connected", "1");
+          } catch {}
+        } else {
+          setIsConnected(false);
+          try {
+            sessionStorage.removeItem("tbm-sheet-connected");
+          } catch {}
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setIsChecking(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleConnect = async (e: React.FormEvent) => {
@@ -572,7 +596,11 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
                   color: isConnected ? "var(--good, #1F7A4D)" : "var(--muted)",
                 }}
               >
-                {isConnected ? "Connected" : "Not connected"}
+                {isConnected
+                  ? "Connected"
+                  : isChecking
+                    ? "Checking connection..."
+                    : "Not connected"}
               </span>
             </div>
             <h2 style={{ fontSize: "20px", fontWeight: 600, margin: "0 0 4px 0", color: "var(--ink)" }}>
@@ -608,8 +636,8 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
           )}
         </div>
 
-        {/* Connection Setup Form - only displayed when not yet connected */}
-        {!isConnected && (
+        {/* Connection Setup Form - only displayed once confirmed not connected */}
+        {!isConnected && !isChecking && (
           <form
             onSubmit={handleConnect}
             style={{

@@ -89,6 +89,12 @@ export const DashboardContainer: React.FC = () => {
       const rawFields = localStorage.getItem(FIELDS_KEY);
       if (rawFields) setFields(JSON.parse(rawFields));
 
+      const rawApps = sessionStorage.getItem("tbm-dash-applicants");
+      if (rawApps) {
+        const parsedApps = JSON.parse(rawApps);
+        if (Array.isArray(parsedApps)) setApplicants(parsedApps);
+      }
+
       const savedTab = sessionStorage.getItem("tbm-dash-tab");
       if (savedTab) setTab(savedTab);
     } catch (e) {
@@ -122,6 +128,11 @@ export const DashboardContainer: React.FC = () => {
       const data = await res.json();
       if (data.success && Array.isArray(data.applicants)) {
         setApplicants(data.applicants);
+        try {
+          sessionStorage.setItem("tbm-dash-applicants", JSON.stringify(data.applicants));
+        } catch {
+          // ignore
+        }
       }
     } catch (err) {
       console.warn("Error fetching applicants from API:", err);
