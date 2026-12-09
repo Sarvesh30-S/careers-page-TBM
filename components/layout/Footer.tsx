@@ -6,17 +6,7 @@ interface FooterProps {
   onTeamLogin?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onTeamLogin }) => {
-  const handleTeamLoginClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    e.preventDefault();
-    if (typeof window !== "undefined") {
-      window.location.hash = "#dashboard";
-    }
-    if (onTeamLogin) {
-      onTeamLogin();
-    }
-  };
-
+export const Footer: React.FC<FooterProps> = () => {
   return (
     <footer id="contact" style={{ scrollMarginTop: "68px" }}>
       <div className="wrap">
@@ -200,9 +190,6 @@ export const Footer: React.FC<FooterProps> = ({ onTeamLogin }) => {
         </div>
         <div className="fineprint">
           <span>© TheBoredMonkey</span>
-          <a href="#dashboard" className="link" onClick={handleTeamLoginClick}>
-            Team login
-          </a>
         </div>
       </div>
     </footer>

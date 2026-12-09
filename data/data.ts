@@ -742,7 +742,7 @@ export const FIELDS: FormField[] = [
   { step: "links", id: "instagram", label: "Instagram handle or link", type: "text", required: false, on: true },
   { step: "about", id: "why", label: "Why TBM?", type: "long", required: true, on: true, hint: "Skip “passionate about marketing”. Tell us something specific." },
   { step: "about", id: "admire", label: "A campaign or creator you admire, and why it worked", type: "long", required: false, on: true },
-  { step: "about", id: "problem", label: "Pick a brand. What business problem would you solve with influencers?", type: "long", required: true, on: true, hint: "Three lines is plenty. Name the number you'd move." },
+  { step: "about", id: "problem", label: "Pick a brand. What business problem would you solve with influencers?", type: "long", required: true, on: true },
   { step: "final", id: "source", label: "Where did you hear about us?", type: "select", required: false, on: true, options: ["LinkedIn", "Instagram", "Referral", "Naukri", "College", "Other"] },
   { step: "final", id: "referral", label: "Referred by (if anyone)", type: "text", required: false, on: true },
   { step: "final", id: "consent", label: "I agree that TBM may store my application for 12 months to consider me for roles. I can ask for deletion at any time.", type: "consent", required: true, on: true, locked: true },
