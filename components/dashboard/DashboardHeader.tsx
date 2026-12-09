@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { TABNAMES } from "@/data/data";
 import { DashboardRolePermission } from "@/types";
@@ -23,6 +23,46 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
   onViewSite,
   onLogout,
 }) => {
+  const tabsRef = useRef<HTMLDivElement>(null);
+  const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pill, setPill] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+  const [squish, setSquish] = useState(false);
+  const prevTabRef = useRef(currentTab);
+
+  useEffect(() => {
+    const updatePill = () => {
+      const btn = btnRefs.current[currentTab];
+      if (!btn) return;
+      setPill({
+        left: btn.offsetLeft,
+        width: btn.offsetWidth,
+        ready: true,
+      });
+    };
+
+    updatePill();
+
+    if (prevTabRef.current !== currentTab) {
+      prevTabRef.current = currentTab;
+      setSquish(true);
+      const btn = btnRefs.current[currentTab];
+      btn?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      const t = setTimeout(() => setSquish(false), 320);
+      window.addEventListener("resize", updatePill);
+      return () => {
+        clearTimeout(t);
+        window.removeEventListener("resize", updatePill);
+      };
+    }
+
+    window.addEventListener("resize", updatePill);
+    return () => window.removeEventListener("resize", updatePill);
+  }, [currentTab, permission.tabs]);
+
   return (
     <header className="dtop">
       <div className="wrap">
@@ -52,10 +92,23 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           />
         </a>
 
-        <div className="tabs" role="tablist" aria-label="Dashboard sections">
+        <div ref={tabsRef} className="tabs" role="tablist" aria-label="Dashboard sections">
+          {pill.ready && (
+            <span
+              className={`tab-pill ${squish ? "squish" : ""}`}
+              aria-hidden="true"
+              style={{
+                width: `${pill.width}px`,
+                transform: `translate3d(${pill.left}px, 0, 0)`,
+              }}
+            />
+          )}
           {permission.tabs.map((t) => (
             <button
               key={t}
+              ref={(el) => {
+                btnRefs.current[t] = el;
+              }}
               role="tab"
               data-tab={t}
               aria-selected={t === currentTab}

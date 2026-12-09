@@ -244,12 +244,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       className={isDrop ? "hi" : ""}
                       style={{
                         width: barsReady ? `${widthPct}%` : "0%",
-                        transitionDelay: `${i * 90}ms`,
+                        transitionDelay: `${i * 180}ms`,
                       }}
                     />
                   </span>
                   <em>
-                    <AnimatedCount value={n} duration={1200} />
+                    <AnimatedCount value={n} duration={2200} />
                     <small>{sharePct}%</small>
                   </em>
                 </div>
@@ -280,12 +280,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                         className={idx === 0 ? "top" : ""}
                         style={{
                           width: barsReady ? `${widthPct}%` : "0%",
-                          transitionDelay: `${idx * 90}ms`,
+                          transitionDelay: `${idx * 180}ms`,
                         }}
                       />
                     </span>
                     <em>
-                      <AnimatedCount value={n} duration={1200} />
+                      <AnimatedCount value={n} duration={2200} />
                       <small>{sharePct}%</small>
                     </em>
                   </div>

@@ -2496,28 +2496,85 @@ html.is-dash #dash {
 }
 
 .tabs {
+  position: relative;
   display: flex;
+  align-items: center;
   gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
   overflow-x: auto;
   scrollbar-width: none;
 }
 
+.tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-pill {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  height: calc(100% - 8px);
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 34%, transparent);
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 0.46s cubic-bezier(0.34, 1.56, 0.64, 1),
+    width 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+  will-change: transform, width;
+}
+
+.tab-pill.squish {
+  animation: tabSquish 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes tabSquish {
+  0% {
+    scale: 1 1;
+  }
+  40% {
+    scale: 1.09 0.84;
+  }
+  75% {
+    scale: 0.97 1.04;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+
 .tabs button {
+  position: relative;
+  z-index: 1;
   flex: none;
-  min-height: 40px;
+  min-height: 34px;
   padding: 0 14px;
   border: 0;
   border-radius: 999px;
   background: none;
   color: var(--muted);
-  font: 500 14.5px var(--sans);
+  font: 500 14px var(--sans);
   cursor: pointer;
-  transition: background 0.15s, color 0.15s;
+  transition: color 0.2s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.tabs button:hover:not([aria-selected="true"]) {
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.tabs button:active {
+  transform: scale(0.95);
 }
 
 .tabs button[aria-selected="true"] {
-  color: var(--ink);
-  background: var(--soft);
+  color: var(--on-accent);
+  font-weight: 600;
+  background: transparent;
 }
 
 .dtop .who {
@@ -2837,20 +2894,49 @@ html.is-dash #dash {
 
 .ov-bar .track {
   display: block;
-  height: 10px;
+  height: 11px;
   border-radius: 999px;
   background: var(--soft);
   overflow: hidden;
+  position: relative;
 }
 
 .ov-bar .track i {
+  position: relative;
   height: 100%;
   border-radius: 999px;
-  transition: width 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: hidden;
+  transition: width 2.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ov-bar .track i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: ovBarSheen 2.6s ease-out 0.35s 1 forwards;
+}
+
+@keyframes ovBarSheen {
+  to {
+    transform: translateX(120%);
+  }
+}
+
+.ov-bar .track i.hi {
+  background: linear-gradient(90deg, var(--accent), #facc15);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .ov-bar .track i.top {
   background: linear-gradient(90deg, var(--ink), var(--accent));
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 26%, transparent);
   opacity: 1;
 }
 
