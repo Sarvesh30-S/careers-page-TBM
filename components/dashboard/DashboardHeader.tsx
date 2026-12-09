@@ -120,14 +120,18 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         </div>
 
         <div className="who">
-          <span className="hide-m" style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
-            {user?.picture && (
+          <span className="hide-m who-user">
+            {user?.picture ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={user.picture}
                 alt={user.name || user.email}
-                style={{ width: "22px", height: "22px", borderRadius: "50%", objectFit: "cover" }}
+                className="who-avatar"
               />
+            ) : (
+              <span className="who-avatar who-fallback" aria-hidden="true">
+                {(user?.name || user?.email || "T")[0].toUpperCase()}
+              </span>
             )}
             <span>{user?.name || user?.email || permission.label}</span>
           </span>
