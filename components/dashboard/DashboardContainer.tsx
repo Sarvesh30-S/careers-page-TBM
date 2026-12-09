@@ -41,6 +41,7 @@ export const DashboardContainer: React.FC = () => {
   const [selectedApp, setSelectedApp] = useState<Applicant | null>(null);
   const [seenIds, setSeenIds] = useState<string[] | null>(null);
   const seenIdsRef = useRef<string[] | null>(null);
+  const toastedIdsRef = useRef<Set<string>>(new Set());
 
   // Toast
   const [toastMsg, setToastMsg] = useState<string>("");
@@ -154,10 +155,14 @@ export const DashboardContainer: React.FC = () => {
             }
           }
           seenIdsRef.current = known;
+          list.forEach((a) => toastedIdsRef.current.add(a.id));
           setSeenIds(known);
         } else {
-          const newOnes = list.filter((a) => !known!.includes(a.id));
+          const newOnes = list.filter(
+            (a) => !known!.includes(a.id) && !toastedIdsRef.current.has(a.id)
+          );
           if (newOnes.length > 0) {
+            newOnes.forEach((a) => toastedIdsRef.current.add(a.id));
             const first = newOnes[0];
             showToast(
               newOnes.length === 1

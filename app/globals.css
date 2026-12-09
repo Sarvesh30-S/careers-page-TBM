@@ -2489,22 +2489,21 @@ html.is-dash #dash {
 }
 
 .dtop .wrap {
-  display: grid;
-  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  display: flex;
   align-items: center;
-  gap: 24px;
+  justify-content: space-between;
+  gap: 20px;
   height: 64px;
 }
 
 .dtop .wrap > a {
-  justify-self: start;
+  flex: none;
   display: inline-flex;
   align-items: center;
 }
 
 .tabs {
   position: relative;
-  justify-self: center;
   min-width: 0;
   max-width: 100%;
   display: flex;
