@@ -130,9 +130,6 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
               />
             )}
             <span>{user?.name || user?.email || permission.label}</span>
-            <span style={{ fontSize: "11px", padding: "2px 6px", borderRadius: "4px", background: "var(--accent)", color: "var(--on-accent)", fontWeight: 600 }}>
-              Admin
-            </span>
           </span>
           <button
             className="btn ghost sm"
