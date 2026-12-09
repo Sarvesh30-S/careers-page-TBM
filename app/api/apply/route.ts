@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import pool, { query } from "@/lib/db";
 import { syncApplicantToGoogleSheets } from "@/lib/googleSheets";
+import { withBasePath } from "@/lib/appConfig";
 
 export async function POST(req: NextRequest) {
   try {
@@ -80,13 +81,16 @@ export async function POST(req: NextRequest) {
       if (!dept) dept = "Creative Team";
       if (!roleTitle) roleTitle = data.role;
 
-      const fallbackResumeUrl = data.resume_base64
-        ? `/careers/api/resume/${id}`
-        : null;
+      const hrDashOrigin = (process.env.HR_DASHBOARD_URL || "").replace(/\/+$/, "");
+      const resumeApiUrl = hrDashOrigin
+        ? `${hrDashOrigin}/api/resume/${id}`
+        : withBasePath(`/api/resume/${id}`);
+
+      const fallbackResumeUrl = data.resume_base64 ? resumeApiUrl : null;
       const initialResumeUrl = data.resume_url || fallbackResumeUrl;
 
       const fallbackPortfolioUrl = data.portfolio_base64
-        ? `/careers/api/resume/${id}?kind=portfolio`
+        ? `${resumeApiUrl}?kind=portfolio`
         : null;
       const initialPortfolio = data.portfolio || fallbackPortfolioUrl;
 

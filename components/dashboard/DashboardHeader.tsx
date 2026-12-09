@@ -4,6 +4,7 @@ import React from "react";
 import Image from "next/image";
 import { TABNAMES } from "@/data/data";
 import { DashboardRolePermission } from "@/types";
+import { withBasePath } from "@/lib/appConfig";
 
 interface DashboardHeaderProps {
   currentTab: string;
@@ -35,7 +36,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
         >
           <Image
             className="logo logo-light"
-            src="/assets/logo-light.png"
+            src={withBasePath("/assets/logo-light.png")}
             alt="TheBoredMonkey"
             width={137}
             height={24}
@@ -43,7 +44,7 @@ export const DashboardHeader: React.FC<DashboardHeaderProps> = ({
           />
           <Image
             className="logo logo-dark"
-            src="/assets/logo-dark.png"
+            src={withBasePath("/assets/logo-dark.png")}
             alt="TheBoredMonkey"
             width={137}
             height={24}

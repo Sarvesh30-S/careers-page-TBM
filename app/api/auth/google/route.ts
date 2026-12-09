@@ -1,26 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { isAuthorizedEmail, isPublicOnlyMode } from "@/lib/apiAuth";
 import crypto from "crypto";
 
 export async function POST(req: NextRequest) {
   try {
+    if (isPublicOnlyMode()) {
+      return NextResponse.json(
+        { error: "Endpoint disabled on public careers site" },
+        { status: 403 }
+      );
+    }
+
     const body = await req.json();
     const { credential, devEmail } = body;
 
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
-    const allowedDomain = (process.env.AUTHORIZED_DOMAINS || "theboredmonkey.com").toLowerCase().trim();
-    const rawAllowedEmails = (process.env.AUTHORIZED_ADMIN_EMAILS || "")
-      .toLowerCase()
-      .split(",")
-      .map((e) => e.trim())
-      .filter(Boolean);
 
     let email = "";
     let googleId = "";
     let name = "";
     let picture = "";
 
-    if (devEmail) {
+    if (devEmail && process.env.NODE_ENV !== "production") {
       email = devEmail.toLowerCase().trim();
       googleId = `dev_${crypto.createHash("md5").update(email).digest("hex")}`;
       name = email.split("@")[0].replace(/[._]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
@@ -70,13 +72,10 @@ export async function POST(req: NextRequest) {
 
     // 4. Authorization Policy:
     // User must be @theboredmonkey.com OR in the authorized admin list
-    const isDomainAllowed = email.endsWith(`@${allowedDomain}`);
-    const isEmailAllowed = rawAllowedEmails.includes(email);
-
-    if (!isDomainAllowed && !isEmailAllowed) {
+    if (!isAuthorizedEmail(email)) {
       return NextResponse.json(
         {
-          error: `Access denied. Only @${allowedDomain} team members and authorized administrators can log in.`,
+          error: "Access denied. Only authorized HR and Founder accounts can log in.",
           email,
         },
         { status: 403 }

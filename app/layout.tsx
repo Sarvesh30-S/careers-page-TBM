@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Outfit, Inter } from "next/font/google";
 import { CustomCursor } from "@/components/ui/CustomCursor";
 import { SmoothScrollProvider } from "@/components/providers/SmoothScrollProvider";
+import { APP_MODE, withBasePath } from "@/lib/appConfig";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -32,11 +33,11 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/theboredmonkey-tbm-badge.png", type: "image/png" },
-      { url: "/icon.png", type: "image/png" },
+      { url: withBasePath("/theboredmonkey-tbm-badge.png"), type: "image/png" },
+      { url: withBasePath("/icon.png"), type: "image/png" },
     ],
-    shortcut: "/theboredmonkey-tbm-badge.png",
-    apple: "/theboredmonkey-tbm-badge.png",
+    shortcut: withBasePath("/theboredmonkey-tbm-badge.png"),
+    apple: withBasePath("/theboredmonkey-tbm-badge.png"),
   },
 };
 
@@ -65,7 +66,10 @@ export default function RootLayout({
     if ('scrollRestoration' in history) {
       history.scrollRestoration = 'manual';
     }
-    if (window.location.hash === '#dashboard') {
+    var appMode = ${JSON.stringify(APP_MODE)};
+    if (appMode === 'dashboard') {
+      document.documentElement.classList.add('is-dash');
+    } else if (appMode === 'both' && window.location.hash === '#dashboard') {
       document.documentElement.classList.add('is-dash');
     } else if (window.location.hash) {
       history.replaceState(null, '', window.location.pathname + window.location.search);

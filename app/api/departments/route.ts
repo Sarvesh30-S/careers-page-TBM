@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDepartmentsFromDb, saveDepartmentsToDb } from "@/lib/departments";
+import { requireDashboardAdmin } from "@/lib/apiAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireDashboardAdmin(req);
+    if (!auth.ok) return auth.response!;
     const body = await req.json();
     const departments = Array.isArray(body) ? body : body?.departments;
     if (!Array.isArray(departments)) {

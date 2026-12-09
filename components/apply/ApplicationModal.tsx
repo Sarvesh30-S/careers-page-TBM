@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from "react"
 import { createPortal } from "react-dom";
 import { Role, FormField } from "@/types";
 import { FIELDS, STEPS, ROLES, DEPTS } from "@/data/data";
+import { withBasePath } from "@/lib/appConfig";
 
 interface ApplicationModalProps {
   isOpen: boolean;
@@ -85,7 +86,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       // ignore
     }
 
-    fetch("/careers/api/fields", { cache: "no-store" })
+    fetch(withBasePath("/api/fields"), { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (active && data?.success && Array.isArray(data.fields)) {
@@ -111,7 +112,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       // ignore
     }
 
-    fetch("/careers/api/departments", { cache: "no-store" })
+    fetch(withBasePath("/api/departments"), { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (active && data?.success && Array.isArray(data.departments)) {
@@ -145,7 +146,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     let active = true;
-    fetch("/careers/api/departments", { cache: "no-store" })
+    fetch(withBasePath("/api/departments"), { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (active && data?.success && Array.isArray(data.departments)) {
@@ -616,7 +617,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
     }
 
     // Persist asynchronously to Supabase PostgreSQL database
-    fetch("/careers/api/apply", {
+    fetch(withBasePath("/api/apply"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

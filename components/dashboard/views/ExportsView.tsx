@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Applicant, Role, DashboardRolePermission } from "@/types";
+import { withBasePath } from "@/lib/appConfig";
 
 interface ExportsViewProps {
   applicants: Applicant[];
@@ -440,7 +441,7 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
 
   // Load existing webhook connection from DB on mount
   useEffect(() => {
-    fetch("/careers/api/sync/sheets", {
+    fetch(withBasePath("/api/sync/sheets"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "get_webhook" }),
@@ -464,7 +465,7 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
     }
     setIsSaving(true);
     try {
-      const res = await fetch("/careers/api/sync/sheets", {
+      const res = await fetch(withBasePath("/api/sync/sheets"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "save_webhook", url: inputUrl.trim() }),
@@ -488,7 +489,7 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
     if (!confirm("Are you sure you want to disconnect Google Sheets? Continuous auto-sync will stop.")) return;
     setIsSaving(true);
     try {
-      await fetch("/careers/api/sync/sheets", {
+      await fetch(withBasePath("/api/sync/sheets"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "save_webhook", url: "" }),
@@ -507,7 +508,7 @@ export const ExportsView: React.FC<ExportsViewProps> = ({
   const handleSyncAll = async () => {
     setIsSyncing(true);
     try {
-      const res = await fetch("/careers/api/sync/sheets", {
+      const res = await fetch(withBasePath("/api/sync/sheets"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "push_all" }),

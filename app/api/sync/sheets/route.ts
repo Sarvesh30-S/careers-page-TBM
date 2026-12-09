@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { getGoogleSheetWebhookUrl } from "@/lib/googleSheets";
 import { getDepartmentsFromDb } from "@/lib/departments";
+import { requireDashboardAdmin } from "@/lib/apiAuth";
 
 export async function GET(req: NextRequest) {
   try {
+    const auth = await requireDashboardAdmin(req);
+    if (!auth.ok) return auth.response!;
     const { searchParams } = new URL(req.url);
     const format = searchParams.get("format") || "csv";
     const dept = searchParams.get("dept");
@@ -88,6 +91,8 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireDashboardAdmin(req);
+    if (!auth.ok) return auth.response!;
     const body = await req.json();
     const action = body.action || "push_all";
 

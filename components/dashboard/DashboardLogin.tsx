@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { DashboardSession } from "@/types";
+import { withBasePath } from "@/lib/appConfig";
 
 declare global {
   interface Window {
@@ -82,7 +83,7 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
     setErrorMsg(null);
 
     try {
-      const res = await fetch("/careers/api/auth/google", {
+      const res = await fetch(withBasePath("/api/auth/google"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ credential: response.credential }),

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { queryOne } from "@/lib/db";
+import { requireDashboardAdmin } from "@/lib/apiAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -8,6 +9,8 @@ export async function GET(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const auth = await requireDashboardAdmin(req);
+    if (!auth.ok) return auth.response!;
     const { id } = await context.params;
     const isPortfolio = req.nextUrl.searchParams.get("kind") === "portfolio";
     const row = await queryOne<{

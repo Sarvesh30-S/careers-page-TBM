@@ -9,6 +9,7 @@ import ThinkGames from "@/components/sections/ThinkGames";
 import { CoreValues } from "@/components/sections/CoreValues";
 import { OpenRoles } from "@/components/sections/OpenRoles";
 import Footer from "@/components/layout/Footer";
+import { APP_MODE } from "@/lib/appConfig";
 import dynamic from "next/dynamic";
 
 const DashboardContainer = dynamic(
@@ -34,7 +35,8 @@ export default function CareersPage() {
       if ("scrollRestoration" in window.history) {
         window.history.scrollRestoration = "manual";
       }
-      if (window.location.hash && window.location.hash !== "#dashboard") {
+      const allowDashHash = APP_MODE === "both";
+      if (window.location.hash && (!allowDashHash || window.location.hash !== "#dashboard")) {
         window.history.replaceState(
           null,
           "",
@@ -80,6 +82,10 @@ export default function CareersPage() {
     setIsReady(true);
   }, []);
 
+  if (APP_MODE === "dashboard") {
+    return <DashboardContainer />;
+  }
+
   return (
     <>
       <a className="sr" href="#main">
@@ -100,8 +106,8 @@ export default function CareersPage() {
         <Footer />
       </div>
 
-      {/* Internal HR Dashboard Portal */}
-      <DashboardContainer />
+      {/* Internal HR Dashboard Portal (only mounted when enabled) */}
+      {APP_MODE === "both" && <DashboardContainer />}
     </>
   );
 }

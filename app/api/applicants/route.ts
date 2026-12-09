@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query, queryOne } from "@/lib/db";
 import { syncApplicantToGoogleSheets } from "@/lib/googleSheets";
+import { withBasePath } from "@/lib/appConfig";
+import { requireDashboardAdmin } from "@/lib/apiAuth";
 
 // GET /api/applicants - Fetch applicants with optional filters
 export async function GET(req: NextRequest) {
   try {
+    const auth = await requireDashboardAdmin(req);
+    if (!auth.ok) return auth.response!;
     const { searchParams } = new URL(req.url);
     const dept = searchParams.get("dept");
     const stage = searchParams.get("stage");
@@ -16,7 +20,7 @@ export async function GET(req: NextRequest) {
         role, dept, stage, applied_at as "appliedAt",
         total, rel, ctc, ectc, notice, buyout, joining, negotiable,
         lastco, lastdes, langs,
-        COALESCE(NULLIF(resume_url, ''), CASE WHEN resume_data IS NOT NULL THEN '/careers/api/resume/' || id ELSE NULL END) as "resumeUrl",
+        COALESCE(NULLIF(resume_url, ''), CASE WHEN resume_data IS NOT NULL THEN '${withBasePath("/api/resume/")}' || id ELSE NULL END) as "resumeUrl",
         resume_name as "resumeName",
         portfolio, linkedin, instagram, why, admire, problem, source, referral,
         score, notes, ai_summary as "aiSummary", ai_rationale as "aiRationale",
@@ -63,6 +67,8 @@ export async function GET(req: NextRequest) {
 // PATCH /api/applicants - Update applicant stage, notes, or score
 export async function PATCH(req: NextRequest) {
   try {
+    const auth = await requireDashboardAdmin(req);
+    if (!auth.ok) return auth.response!;
     const body = await req.json();
     const { id, stage, note, score, aiSummary, aiRationale } = body;
 

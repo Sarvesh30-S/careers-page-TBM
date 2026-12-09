@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { TextReveal } from "@/components/ui/cascade-text";
+import { withBasePath } from "@/lib/appConfig";
 
 const NAV_ITEMS = [
   { href: "#top", label: "Careers" },
@@ -21,14 +22,14 @@ export default function Header() {
           {/* Authentic dual-theme logo elements */}
           <img
             className="logo logo-light"
-            src="/careers/assets/logo-light.png"
+            src={withBasePath("/assets/logo-light.png")}
             alt="TheBoredMonkey"
             width={137}
             height={24}
           />
           <img
             className="logo logo-dark"
-            src="/careers/assets/logo-dark.png"
+            src={withBasePath("/assets/logo-dark.png")}
             alt="TheBoredMonkey"
             width={137}
             height={24}

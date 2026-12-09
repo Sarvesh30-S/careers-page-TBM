@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRolesFromDb, upsertRoleInDb } from "@/lib/roles";
+import { requireDashboardAdmin } from "@/lib/apiAuth";
 import type { Role } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireDashboardAdmin(req);
+    if (!auth.ok) return auth.response!;
     const role = (await req.json()) as Role;
     if (!role?.id || !role?.title || !["Open", "On Hold", "Closed"].includes(role.status)) {
       return NextResponse.json({ error: "Invalid role payload" }, { status: 400 });

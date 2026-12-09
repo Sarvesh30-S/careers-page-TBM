@@ -9,6 +9,7 @@ import {
   ApplicationStage,
 } from "@/types";
 import { ROLES as DEFAULT_ROLES, FIELDS as DEFAULT_FIELDS, DEPTS as DEFAULT_DEPTS, PERMS } from "@/data/data";
+import { APP_MODE, PUBLIC_CAREERS_URL, withBasePath } from "@/lib/appConfig";
 import { Toast } from "@/components/ui/Toast";
 import DashboardLogin from "./DashboardLogin";
 import DashboardHeader from "./DashboardHeader";
@@ -27,7 +28,8 @@ const FIELDS_KEY = "tbm-dash-fields";
 const DEPTS_KEY = "tbm-dash-depts";
 
 export const DashboardContainer: React.FC = () => {
-  const [isDash, setIsDash] = useState<boolean>(false);
+  const isStandaloneDash = APP_MODE === "dashboard";
+  const [isDash, setIsDash] = useState<boolean>(isStandaloneDash);
   const [session, setSession] = useState<DashboardSession | null>(null);
   const [tab, setTab] = useState<string>("overview");
   const skipFirstTabSave = useRef(true);
@@ -53,6 +55,13 @@ export const DashboardContainer: React.FC = () => {
 
   // Sync hash and body.dash class
   useEffect(() => {
+    if (isStandaloneDash) {
+      setIsDash(true);
+      document.body.classList.add("dash");
+      document.documentElement.classList.add("is-dash");
+      return;
+    }
+
     const checkHash = () => {
       const active = window.location.hash === "#dashboard";
       setIsDash(active);
@@ -65,23 +74,8 @@ export const DashboardContainer: React.FC = () => {
 
     checkHash();
     window.addEventListener("hashchange", checkHash);
-    const handleUpdateDepartments = async (updatedDepts: string[]) => {
-    setDepartments(updatedDepts);
-    localStorage.setItem(DEPTS_KEY, JSON.stringify(updatedDepts));
-    window.dispatchEvent(new CustomEvent("tbm-depts-updated", { detail: updatedDepts }));
-    try {
-      await fetch("/careers/api/departments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ departments: updatedDepts }),
-      });
-    } catch (err) {
-      console.warn("Error saving departments to database:", err);
-    }
-  };
-
-  return () => window.removeEventListener("hashchange", checkHash);
-  }, []);
+    return () => window.removeEventListener("hashchange", checkHash);
+  }, [isStandaloneDash]);
 
   // Restore session, roles, and fields from localStorage and server
   useEffect(() => {
@@ -104,7 +98,7 @@ export const DashboardContainer: React.FC = () => {
     // Verify server session
     const verifyServerSession = async () => {
       try {
-        const res = await fetch("/careers/api/auth/session");
+        const res = await fetch(withBasePath("/api/auth/session"));
         const data = await res.json();
         if (data.authenticated && data.user) {
           setSession(data.user);
@@ -124,7 +118,7 @@ export const DashboardContainer: React.FC = () => {
   // Fetch live applicants & roles from PostgreSQL database
   const fetchApplicants = useCallback(async () => {
     try {
-      const res = await fetch("/careers/api/applicants");
+      const res = await fetch(withBasePath("/api/applicants"));
       const data = await res.json();
       if (data.success && Array.isArray(data.applicants)) {
         setApplicants(data.applicants);
@@ -136,7 +130,7 @@ export const DashboardContainer: React.FC = () => {
 
   const fetchRoles = useCallback(async () => {
     try {
-      const res = await fetch("/careers/api/roles", { cache: "no-store" });
+      const res = await fetch(withBasePath("/api/roles"), { cache: "no-store" });
       const data = await res.json();
       if (data.success && Array.isArray(data.roles)) {
         setRoles(data.roles);
@@ -150,7 +144,7 @@ export const DashboardContainer: React.FC = () => {
 
   const fetchFields = useCallback(async () => {
     try {
-      const res = await fetch("/careers/api/fields", { cache: "no-store" });
+      const res = await fetch(withBasePath("/api/fields"), { cache: "no-store" });
       const data = await res.json();
       if (data.success && Array.isArray(data.fields)) {
         setFields(data.fields);
@@ -164,7 +158,7 @@ export const DashboardContainer: React.FC = () => {
 
   const fetchDepartments = useCallback(async () => {
     try {
-      const res = await fetch("/careers/api/departments", { cache: "no-store" });
+      const res = await fetch(withBasePath("/api/departments"), { cache: "no-store" });
       const data = await res.json();
       if (data.success && Array.isArray(data.departments)) {
         setDepartments(data.departments);
@@ -194,7 +188,7 @@ export const DashboardContainer: React.FC = () => {
 
   const handleLogout = async () => {
     try {
-      await fetch("/careers/api/auth/logout", { method: "POST" });
+      await fetch(withBasePath("/api/auth/logout"), { method: "POST" });
     } catch (e) {
       console.warn("Logout error:", e);
     }
@@ -216,6 +210,10 @@ export const DashboardContainer: React.FC = () => {
   }, [tab]);
 
   const handleViewSite = () => {
+    if (isStandaloneDash) {
+      window.open(PUBLIC_CAREERS_URL, "_blank", "noopener,noreferrer");
+      return;
+    }
     window.location.hash = "#top";
     setIsDash(false);
     document.body.classList.remove("dash");
@@ -255,7 +253,7 @@ export const DashboardContainer: React.FC = () => {
 
     // 2. Commit to PostgreSQL
     try {
-      await fetch("/careers/api/applicants", {
+      await fetch(withBasePath("/api/applicants"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -286,7 +284,7 @@ export const DashboardContainer: React.FC = () => {
     }
 
     try {
-      await fetch("/careers/api/applicants", {
+      await fetch(withBasePath("/api/applicants"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -321,7 +319,7 @@ export const DashboardContainer: React.FC = () => {
     showToast("Note added.");
 
     try {
-      await fetch("/careers/api/applicants", {
+      await fetch(withBasePath("/api/applicants"), {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -350,7 +348,7 @@ export const DashboardContainer: React.FC = () => {
     });
 
     try {
-      const res = await fetch("/careers/api/roles", {
+      const res = await fetch(withBasePath("/api/roles"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(roleToSave),
@@ -368,7 +366,7 @@ export const DashboardContainer: React.FC = () => {
     localStorage.setItem(FIELDS_KEY, JSON.stringify(updatedFields));
     window.dispatchEvent(new CustomEvent("tbm-fields-updated", { detail: updatedFields }));
     try {
-      await fetch("/careers/api/fields", {
+      await fetch(withBasePath("/api/fields"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ fields: updatedFields }),
@@ -383,7 +381,7 @@ export const DashboardContainer: React.FC = () => {
     localStorage.setItem(DEPTS_KEY, JSON.stringify(updatedDepts));
     window.dispatchEvent(new CustomEvent("tbm-depts-updated", { detail: updatedDepts }));
     try {
-      await fetch("/careers/api/departments", {
+      await fetch(withBasePath("/api/departments"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ departments: updatedDepts }),

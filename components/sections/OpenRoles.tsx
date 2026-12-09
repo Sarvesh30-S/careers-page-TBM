@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { ROLES, DEPTS } from "@/data/data";
 import { Role } from "@/types";
+import { withBasePath } from "@/lib/appConfig";
 import { DepartmentFilter } from "@/components/roles/DepartmentFilter";
 import { JobCard } from "@/components/roles/JobCard";
 import dynamic from "next/dynamic";
@@ -59,7 +60,7 @@ export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
       // ignore invalid storage
     }
 
-    fetch("/careers/api/roles", { cache: "no-store" })
+    fetch(withBasePath("/api/roles"), { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (active && data?.success && Array.isArray(data.roles)) {
@@ -101,7 +102,7 @@ export const OpenRoles: React.FC<OpenRolesProps> = ({ onApplyRole }) => {
       // ignore
     }
 
-    fetch("/careers/api/departments", { cache: "no-store" })
+    fetch(withBasePath("/api/departments"), { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (active && data?.success && Array.isArray(data.departments)) {

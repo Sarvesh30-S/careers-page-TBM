@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getFieldsFromDb, saveFieldsToDb } from "@/lib/fields";
+import { requireDashboardAdmin } from "@/lib/apiAuth";
 import type { FormField } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireDashboardAdmin(req);
+    if (!auth.ok) return auth.response!;
     const body = await req.json();
     const fields = Array.isArray(body) ? (body as FormField[]) : (body?.fields as FormField[]);
     if (!Array.isArray(fields) || fields.length === 0) {

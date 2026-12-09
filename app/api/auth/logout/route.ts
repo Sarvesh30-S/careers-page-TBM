@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
+import { isPublicOnlyMode } from "@/lib/apiAuth";
 
 export async function POST(req: NextRequest) {
   try {
+    if (isPublicOnlyMode()) {
+      return NextResponse.json(
+        { error: "Endpoint disabled on public careers site" },
+        { status: 403 }
+      );
+    }
     const sessionCookie = req.cookies.get("tbm_team_session");
 
     if (sessionCookie && sessionCookie.value) {
