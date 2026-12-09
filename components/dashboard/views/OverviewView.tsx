@@ -1,9 +1,59 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Applicant, Role, DashboardRolePermission } from "@/types";
 import { STAGES } from "@/data/data";
 import { median, reachedIdx } from "@/lib/dashboard";
+
+function useCountUp(target: number, duration = 1100): number {
+  const [val, setVal] = useState(0);
+  const prevRef = useRef(0);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setVal(target);
+      prevRef.current = target;
+      return;
+    }
+
+    const startVal = prevRef.current;
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      const elapsed = now - startTime;
+      const t = Math.min(1, elapsed / duration);
+      // Cubic ease-out
+      const eased = 1 - Math.pow(1 - t, 3);
+      const next = Math.round(startVal + (target - startVal) * eased);
+      setVal(next);
+      if (t < 1) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        prevRef.current = target;
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, duration]);
+
+  return val;
+}
+
+const AnimatedCount: React.FC<{ value: number; duration?: number; suffix?: string }> = ({
+  value,
+  duration = 1100,
+  suffix = "",
+}) => {
+  const animated = useCountUp(value, duration);
+  return (
+    <>
+      {animated}
+      {suffix}
+    </>
+  );
+};
 
 interface OverviewViewProps {
   applicants: Applicant[];
@@ -16,6 +66,19 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   roles,
   permission,
 }) => {
+  const [barsReady, setBarsReady] = useState(false);
+
+  useEffect(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+    raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setBarsReady(true));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, []);
   const scopedApps = permission.scope
     ? applicants.filter((a) => {
         const r = roles.find((x) => x.id === a.role);
@@ -110,7 +173,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <span className="ov-kpi-lbl">Open roles</span>
             <span className="ov-pill good">Live</span>
           </div>
-          <b>{openRolesCount}</b>
+          <b>
+            <AnimatedCount value={openRolesCount} duration={950} />
+          </b>
           <span className="ov-kpi-sub">Active on careers page</span>
         </div>
 
@@ -121,7 +186,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <span className="ov-pill accent">+{newLastWeek} this week</span>
             )}
           </div>
-          <b>{scopedApps.length}</b>
+          <b>
+            <AnimatedCount value={scopedApps.length} duration={1150} />
+          </b>
           <span className="ov-kpi-sub">{newLastWeek} received in last 7 days</span>
         </div>
 
@@ -130,7 +197,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <span className="ov-kpi-lbl">Median time-to-hire</span>
             <span className="ov-pill">Target 22d</span>
           </div>
-          <b>{tth != null ? `${tth}d` : "—"}</b>
+          <b>
+            {tth != null ? <AnimatedCount value={tth} duration={1050} suffix="d" /> : "—"}
+          </b>
           <span className="ov-kpi-sub">From application to hire</span>
         </div>
 
@@ -139,7 +208,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <span className="ov-kpi-lbl">In interview</span>
             <span className="ov-pill">Active</span>
           </div>
-          <b>{inInterviewCount}</b>
+          <b>
+            <AnimatedCount value={inInterviewCount} duration={950} />
+          </b>
           <span className="ov-kpi-sub">Candidates in interview stage</span>
         </div>
       </div>
@@ -153,7 +224,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               <h2>Funnel by stage</h2>
               <p className="so">People who reached each stage.</p>
             </div>
-            <span className="ov-pill">{scopedApps.length} total</span>
+            <span className="ov-pill">
+              <AnimatedCount value={scopedApps.length} duration={1150} suffix=" total" />
+            </span>
           </div>
           <div className="bars ov-bars">
             {fun.map(([label, n], i) => {
@@ -169,11 +242,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                   <span className="track">
                     <i
                       className={isDrop ? "hi" : ""}
-                      style={{ width: `${widthPct}%` }}
+                      style={{
+                        width: barsReady ? `${widthPct}%` : "0%",
+                        transitionDelay: `${i * 90}ms`,
+                      }}
                     />
                   </span>
                   <em>
-                    {n}
+                    <AnimatedCount value={n} duration={1200} />
                     <small>{sharePct}%</small>
                   </em>
                 </div>
@@ -202,11 +278,14 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                     <span className="track">
                       <i
                         className={idx === 0 ? "top" : ""}
-                        style={{ width: `${widthPct}%` }}
+                        style={{
+                          width: barsReady ? `${widthPct}%` : "0%",
+                          transitionDelay: `${idx * 90}ms`,
+                        }}
                       />
                     </span>
                     <em>
-                      {n}
+                      <AnimatedCount value={n} duration={1200} />
                       <small>{sharePct}%</small>
                     </em>
                   </div>

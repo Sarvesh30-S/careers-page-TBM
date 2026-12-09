@@ -2846,6 +2846,7 @@ html.is-dash #dash {
 .ov-bar .track i {
   height: 100%;
   border-radius: 999px;
+  transition: width 1.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .ov-bar .track i.top {
