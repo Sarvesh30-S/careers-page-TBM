@@ -211,9 +211,9 @@ export const RolesView: React.FC<RolesViewProps> = ({
               <th>Role</th>
               <th>Department</th>
               <th>Type</th>
-              <th className="num">Applicants</th>
+              <th className="num" style={{ paddingRight: 28 }}>Applicants</th>
               <th>Status</th>
-              <th>Actions</th>
+              <th style={{ textAlign: "right" }}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -229,13 +229,13 @@ export const RolesView: React.FC<RolesViewProps> = ({
                   </td>
                   <td>{r.dept}</td>
                   <td>{r.type}</td>
-                  <td className="num">{roleApps.length}</td>
+                  <td className="num" style={{ paddingRight: 28 }}>{roleApps.length}</td>
                   <td>
                     <span className="stage" data-s={r.status}>
                       {r.status}
                     </span>
                   </td>
-                  <td>
+                  <td style={{ textAlign: "right" }}>
                     <div className="role-acts">
                       <button
                         className="ract-btn"
