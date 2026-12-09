@@ -80,18 +80,41 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const maxFun = fun[0]?.[1] || 0;
   const maxDept = depts[0]?.[1] || 0;
+  const topDept = depts[0]?.[0];
+  const hasDrop = drop > 0 && scopedApps.length > 0;
+  const dropFrom = hasDrop ? fun[drop - 1][0] : "";
+  const dropTo = hasDrop ? fun[drop][0] : "";
+  const dropPct =
+    hasDrop && fun[drop - 1][1] > 0
+      ? Math.round(((fun[drop - 1][1] - fun[drop][1]) / fun[drop - 1][1]) * 100)
+      : 0;
 
   return (
     <div>
-      <h1>
-        {drop > 0 && scopedApps.length > 0
-          ? `Most candidates drop between ${fun[drop - 1][0]} and ${fun[drop][0]}.`
-          : "Hiring at a glance."}
-      </h1>
-      <p className="dsub">
-        {permission.scope ? `${permission.scope} · ` : ""}
-        {scopedApps.length} applicants in the system.
-      </p>
+      <div className="ov-hero">
+        <span className="ov-kicker">
+          <i className="ov-pulse" aria-hidden="true" />
+          Pipeline pulse{permission.scope ? ` · ${permission.scope}` : ""}
+        </span>
+        <h1>
+          {hasDrop ? (
+            <>
+              Most candidates drop between{" "}
+              <span className="ov-hl">{dropFrom}</span> and{" "}
+              <span className="ov-hl">{dropTo}</span>.
+            </>
+          ) : (
+            <>
+              Hiring at a <span className="ov-hl">glance</span>.
+            </>
+          )}
+        </h1>
+        <p className="dsub ov-sub">
+          {scopedApps.length} applicants in the system
+          {hasDrop && dropPct > 0 ? ` · ${dropPct}% drop-off at ${dropTo}` : ""}
+          {topDept ? ` · Highest interest in ${topDept}` : ""}
+        </p>
+      </div>
 
       {/* 4 KPI Cards */}
       <div className="ov-kpis">

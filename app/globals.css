@@ -2659,6 +2659,56 @@ html.is-dash #dash {
 }
 
 /* Overview Enhanced Cards */
+.ov-hero {
+  margin-bottom: 26px;
+}
+
+.ov-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 12px;
+  letter-spacing: 0.02em;
+}
+
+.ov-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.ov-hl {
+  position: relative;
+  display: inline-block;
+  padding: 0 4px;
+  z-index: 0;
+}
+
+.ov-hl::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 0.34em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 42%, transparent);
+  z-index: -1;
+}
+
+.ov-sub {
+  margin-bottom: 0;
+}
+
 .ov-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
