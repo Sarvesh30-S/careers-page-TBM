@@ -26,6 +26,7 @@ const SESSION_KEY = "tbm-dash-session";
 const ROLES_KEY = "tbm-dash-roles";
 const FIELDS_KEY = "tbm-dash-fields";
 const DEPTS_KEY = "tbm-dash-depts";
+const SEEN_APPS_KEY = "tbm-seen-applicant-ids";
 
 export const DashboardContainer: React.FC = () => {
   const isStandaloneDash = APP_MODE === "dashboard";
@@ -38,6 +39,8 @@ export const DashboardContainer: React.FC = () => {
   const [fields, setFields] = useState<FormField[]>(DEFAULT_FIELDS);
   const [departments, setDepartments] = useState<string[]>([...DEFAULT_DEPTS]);
   const [selectedApp, setSelectedApp] = useState<Applicant | null>(null);
+  const [seenIds, setSeenIds] = useState<string[] | null>(null);
+  const seenIdsRef = useRef<string[] | null>(null);
 
   // Toast
   const [toastMsg, setToastMsg] = useState<string>("");
@@ -124,12 +127,48 @@ export const DashboardContainer: React.FC = () => {
   // Fetch live applicants & roles from PostgreSQL database
   const fetchApplicants = useCallback(async () => {
     try {
-      const res = await fetch(withBasePath("/api/applicants"));
+      const res = await fetch(withBasePath("/api/applicants"), { cache: "no-store" });
       const data = await res.json();
       if (data.success && Array.isArray(data.applicants)) {
-        setApplicants(data.applicants);
+        const list: Applicant[] = data.applicants;
+        setApplicants(list);
+
+        // Track unseen new candidate registrations
+        let known = seenIdsRef.current;
+        if (known === null) {
+          try {
+            const rawSeen = localStorage.getItem(SEEN_APPS_KEY);
+            if (rawSeen) {
+              const parsed = JSON.parse(rawSeen);
+              if (Array.isArray(parsed)) known = parsed;
+            }
+          } catch {
+            // ignore
+          }
+          if (known === null) {
+            known = list.map((a) => a.id);
+            try {
+              localStorage.setItem(SEEN_APPS_KEY, JSON.stringify(known));
+            } catch {
+              // ignore
+            }
+          }
+          seenIdsRef.current = known;
+          setSeenIds(known);
+        } else {
+          const newOnes = list.filter((a) => !known!.includes(a.id));
+          if (newOnes.length > 0) {
+            const first = newOnes[0];
+            showToast(
+              newOnes.length === 1
+                ? `New candidate: ${first.name} just applied!`
+                : `${newOnes.length} new candidates just applied!`
+            );
+          }
+        }
+
         try {
-          sessionStorage.setItem("tbm-dash-applicants", JSON.stringify(data.applicants));
+          sessionStorage.setItem("tbm-dash-applicants", JSON.stringify(list));
         } catch {
           // ignore
         }
@@ -137,7 +176,7 @@ export const DashboardContainer: React.FC = () => {
     } catch (err) {
       console.warn("Error fetching applicants from API:", err);
     }
-  }, []);
+  }, [showToast]);
 
   const fetchRoles = useCallback(async () => {
     try {
@@ -187,8 +226,45 @@ export const DashboardContainer: React.FC = () => {
       fetchRoles();
       fetchFields();
       fetchDepartments();
+
+      const pollId = setInterval(() => {
+        if (document.visibilityState === "visible") {
+          fetchApplicants();
+        }
+      }, 20000);
+
+      const onVis = () => {
+        if (document.visibilityState === "visible") {
+          fetchApplicants();
+        }
+      };
+      document.addEventListener("visibilitychange", onVis);
+
+      return () => {
+        clearInterval(pollId);
+        document.removeEventListener("visibilitychange", onVis);
+      };
     }
   }, [isDash, session, fetchApplicants, fetchRoles, fetchFields, fetchDepartments]);
+
+  const markApplicantsSeen = useCallback((idsToMark: string[]) => {
+    setSeenIds((prev) => {
+      const next = Array.from(new Set([...(prev || []), ...idsToMark]));
+      seenIdsRef.current = next;
+      try {
+        localStorage.setItem(SEEN_APPS_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const unseenApplicants = React.useMemo(() => {
+    if (!seenIds) return [];
+    const seenSet = new Set(seenIds);
+    return applicants.filter((a) => !seenSet.has(a.id));
+  }, [applicants, seenIds]);
 
   const handleLogin = (newSession: DashboardSession) => {
     setSession(newSession);
@@ -413,6 +489,14 @@ export const DashboardContainer: React.FC = () => {
             onTabChange={setTab}
             permission={permission}
             user={session || undefined}
+            applicants={applicants}
+            roles={roles}
+            unseenIds={unseenApplicants.map((a) => a.id)}
+            onOpenApplicant={(a) => {
+              markApplicantsSeen([a.id]);
+              setSelectedApp(a);
+            }}
+            onMarkAllSeen={() => markApplicantsSeen(applicants.map((a) => a.id))}
             onViewSite={handleViewSite}
             onLogout={handleLogout}
           />
