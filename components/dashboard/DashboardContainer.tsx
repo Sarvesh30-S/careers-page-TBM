@@ -171,13 +171,13 @@ export const DashboardContainer: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (isDash) {
+    if (isDash && session) {
       fetchApplicants();
       fetchRoles();
       fetchFields();
       fetchDepartments();
     }
-  }, [isDash, fetchApplicants, fetchRoles, fetchFields, fetchDepartments]);
+  }, [isDash, session, fetchApplicants, fetchRoles, fetchFields, fetchDepartments]);
 
   const handleLogin = (newSession: DashboardSession) => {
     setSession(newSession);
