@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { query } from "@/lib/db";
-import { isPublicOnlyMode } from "@/lib/apiAuth";
+import { isAuthorizedEmail, isPublicOnlyMode } from "@/lib/apiAuth";
 
 export async function GET(req: NextRequest) {
   try {
@@ -28,8 +28,8 @@ export async function GET(req: NextRequest) {
       [sessionId]
     );
 
-    if (sessionRes.length === 0) {
-      // Session expired or invalid
+    if (sessionRes.length === 0 || !isAuthorizedEmail(sessionRes[0].email)) {
+      // Session expired, invalid, or email no longer authorized
       const response = NextResponse.json({ authenticated: false, user: null });
       response.cookies.delete("tbm_team_session");
       return response;

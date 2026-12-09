@@ -93,7 +93,7 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
 
       if (!res.ok) {
         setErrorMsg(
-          data.error || "Access denied. Only @theboredmonkey.com accounts are authorized."
+          data.error || "Access denied. Only authorized HR and Founder emails can log in."
         );
         setLoading(false);
         return;
@@ -292,7 +292,7 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
             lineHeight: 1.4,
           }}
         >
-          Restricted to approved @theboredmonkey.com accounts.
+          Restricted to approved HR & Founder emails.
         </p>
       </div>
 

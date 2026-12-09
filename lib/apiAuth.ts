@@ -14,19 +14,13 @@ export function isPublicOnlyMode(): boolean {
 
 export function isAuthorizedEmail(email: string): boolean {
   const normalized = email.toLowerCase().trim();
-  const allowedDomain = (process.env.AUTHORIZED_DOMAINS || "theboredmonkey.com")
-    .toLowerCase()
-    .trim();
   const rawAllowedEmails = (process.env.AUTHORIZED_ADMIN_EMAILS || "")
     .toLowerCase()
     .split(",")
     .map((e) => e.trim())
     .filter(Boolean);
 
-  return (
-    (Boolean(allowedDomain) && normalized.endsWith(`@${allowedDomain}`)) ||
-    rawAllowedEmails.includes(normalized)
-  );
+  return rawAllowedEmails.includes(normalized);
 }
 
 /**
