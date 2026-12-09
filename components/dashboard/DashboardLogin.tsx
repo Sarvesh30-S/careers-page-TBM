@@ -46,13 +46,15 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
 
         if (googleBtnRef.current) {
           googleBtnRef.current.innerHTML = "";
+          const availWidth = googleBtnRef.current.parentElement?.clientWidth || 320;
+          const btnWidth = Math.min(320, Math.max(220, availWidth));
           window.google.accounts.id.renderButton(googleBtnRef.current, {
             theme: "outline",
             size: "large",
             type: "standard",
             text: "signin_with",
             shape: "rectangular",
-            width: 320,
+            width: btnWidth,
             logo_alignment: "left",
           });
         }
@@ -126,9 +128,11 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
-        padding: "24px",
+        padding:
+          "max(16px, env(safe-area-inset-top)) clamp(14px, 4vw, 24px) max(16px, env(safe-area-inset-bottom))",
         background: "#ffffff",
         fontFamily: "var(--sans, system-ui, -apple-system, sans-serif)",
+        boxSizing: "border-box",
       }}
     >
       <div
@@ -138,7 +142,8 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
           maxWidth: "420px",
           background: "#ffffff",
           borderRadius: "18px",
-          padding: "44px 36px 36px",
+          padding:
+            "clamp(28px, 6vw, 44px) clamp(20px, 5vw, 36px) clamp(24px, 5vw, 36px)",
           boxShadow: "0 10px 40px -10px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.04)",
           border: "1px solid rgba(0, 0, 0, 0.06)",
           textAlign: "center",
@@ -151,12 +156,12 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
         {/* TheBoredMonkey Logo */}
         <div style={{ display: "flex", justifyContent: "center", marginBottom: "18px" }}>
           <Image
-            src="/assets/logo-light.png"
+            src={withBasePath("/assets/logo-light.png")}
             alt="TheBoredMonkey"
             width={164}
             height={29}
             priority
-            style={{ height: "auto", width: "164px", display: "block" }}
+            style={{ height: "auto", width: "min(164px, 48vw)", display: "block" }}
           />
         </div>
 
@@ -224,8 +229,9 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
             type="button"
             onClick={handleManualPrompt}
             style={{
-              width: "320px",
-              height: "42px",
+              width: "100%",
+              maxWidth: "320px",
+              height: "44px",
               border: "1px solid #dadce0",
               borderRadius: "6px",
               background: "#ffffff",
@@ -305,11 +311,14 @@ export const DashboardLogin: React.FC<DashboardLoginProps> = ({
             onBackToSite();
           }}
           style={{
-            fontSize: "13px",
+            fontSize: "13.5px",
             color: "#64748b",
             textDecoration: "none",
             display: "inline-flex",
             alignItems: "center",
+            justifyContent: "center",
+            minHeight: "44px",
+            padding: "0 12px",
             gap: "6px",
             transition: "color 0.2s ease",
           }}

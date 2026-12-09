@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     if (!isAuthorizedEmail(email)) {
       return NextResponse.json(
         {
-          error: "Access denied. Only authorized HR and Founder accounts can log in.",
+          error: `Access denied for ${email}. Only authorized HR and Founder emails can log in.`,
           email,
         },
         { status: 403 }

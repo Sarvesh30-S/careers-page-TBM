@@ -16,8 +16,8 @@ export function isAuthorizedEmail(email: string): boolean {
   const normalized = email.toLowerCase().trim();
   const rawAllowedEmails = (process.env.AUTHORIZED_ADMIN_EMAILS || "")
     .toLowerCase()
-    .split(",")
-    .map((e) => e.trim())
+    .split(/[\s,;]+/)
+    .map((e) => e.replace(/^["']|["']$/g, "").trim())
     .filter(Boolean);
 
   return rawAllowedEmails.includes(normalized);
