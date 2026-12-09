@@ -18,7 +18,7 @@ const DashboardContainer = dynamic(
 );
 
 export default function CareersPage() {
-  const [isReady, setIsReady] = useState(false);
+  const [isReady, setIsReady] = useState(APP_MODE === "dashboard");
 
   useEffect(() => {
     // Support ?theme=dark or ?theme=light URL parameter
@@ -49,7 +49,12 @@ export default function CareersPage() {
 
   useEffect(() => {
     // Lock scroll to top while slogan is typing without affecting layout width
-    if (!isReady && typeof window !== "undefined" && window.location.hash !== "#dashboard") {
+    if (
+      APP_MODE !== "dashboard" &&
+      !isReady &&
+      typeof window !== "undefined" &&
+      window.location.hash !== "#dashboard"
+    ) {
       window.scrollTo(0, 0);
 
       const preventDefaultScroll = (e: Event) => {
