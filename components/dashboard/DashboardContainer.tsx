@@ -489,13 +489,7 @@ export const DashboardContainer: React.FC = () => {
             onTabChange={setTab}
             permission={permission}
             user={session || undefined}
-            applicants={applicants}
-            roles={roles}
-            unseenIds={unseenApplicants.map((a) => a.id)}
-            onOpenApplicant={(a) => {
-              markApplicantsSeen([a.id]);
-              setSelectedApp(a);
-            }}
+            unseenCount={unseenApplicants.length}
             onMarkAllSeen={() => markApplicantsSeen(applicants.map((a) => a.id))}
             onViewSite={handleViewSite}
             onLogout={handleLogout}
