@@ -94,7 +94,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       <div className="ov-hero">
         <span className="ov-kicker">
           <i className="ov-pulse" aria-hidden="true" />
-          Pipeline pulse{permission.scope ? ` · ${permission.scope}` : ""}
+          Inside the tribe
         </span>
         <h1>
           {hasDrop ? (
@@ -110,6 +110,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           )}
         </h1>
         <p className="dsub ov-sub">
+          {permission.scope ? `${permission.scope} · ` : ""}
           {scopedApps.length} applicants in the system
           {hasDrop && dropPct > 0 ? ` · ${dropPct}% drop-off at ${dropTo}` : ""}
           {topDept ? ` · Highest interest in ${topDept}` : ""}
