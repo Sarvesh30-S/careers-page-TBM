@@ -82,7 +82,7 @@ function dedupeSheet(sheet) {
   var lastRow = sheet.getLastRow();
   if (lastRow <= 2) return 0;
 
-  var numCols = Math.min(sheet.getLastColumn(), 37);
+  var numCols = Math.min(sheet.getLastColumn(), HEADERS.length);
   var data = sheet.getRange(2, 1, lastRow - 1, numCols).getValues();
   var seenRefs = {};
   var seenSignatures = {};
@@ -135,7 +135,6 @@ function dedupeSheet(sheet) {
     } catch (e) {}
   }
 
-  formatSheetLayout(sheet);
   return rowsToDelete.length;
 }
 
@@ -244,16 +243,19 @@ function getOrCreateSheet(a, b) {
 
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS);
-    sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold").setBackground("#F4F4F6");
-    sheet.setFrozenRows(1);
+    formatSheetLayout(sheet);
   } else {
-    var lastCol = Math.max(sheet.getLastColumn(), HEADERS.length);
-    if (lastCol > HEADERS.length) {
-      sheet.getRange(1, HEADERS.length + 1, sheet.getLastRow(), lastCol - HEADERS.length).clearContent();
+    // Only migrate Row 1 if it still has the old removed rating columns; preserve HR's custom headings, widths, and extra columns
+    var currentCols = Math.max(sheet.getLastColumn(), 1);
+    var headerRow = sheet.getRange(1, 1, 1, currentCols).getValues()[0];
+    if (headerRow.indexOf("Craft Rating (1-4)") > -1) {
+      if (currentCols > HEADERS.length) {
+        sheet.getRange(1, HEADERS.length + 1, sheet.getLastRow(), currentCols - HEADERS.length).clearContent();
+      }
+      sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold").setBackground("#F4F4F6");
+      formatSheetLayout(sheet);
     }
-    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold").setBackground("#F4F4F6");
   }
-  formatSheetLayout(sheet);
   return sheet;
 }
 

@@ -211,7 +211,10 @@ export async function POST(req: NextRequest) {
           why: data.why || null,
           admire: data.admire || null,
           problem: data.problem || null,
-          brand_improvement: data.custom?.cmxdap9al || null,
+          brand_improvement:
+            data.custom?.cmxdap9al ||
+            data.custom?.["If you had the opportunity to improve something about this brand, what changes or suggestions would you bring in, and how do you think they would make a difference?"] ||
+            null,
           source: data.source || "Website",
           referral: data.referral || null,
           craft: defaultScore.Craft,

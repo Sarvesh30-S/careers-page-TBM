@@ -161,7 +161,10 @@ export async function PATCH(req: NextRequest) {
         why: updated.why || null,
         admire: updated.admire || null,
         problem: updated.problem || null,
-        brand_improvement: updated.custom?.cmxdap9al || null,
+        brand_improvement:
+          updated.custom?.cmxdap9al ||
+          updated.custom?.["If you had the opportunity to improve something about this brand, what changes or suggestions would you bring in, and how do you think they would make a difference?"] ||
+          null,
         source: updated.source || "Website",
         referral: updated.referral || null,
         notes: Array.isArray(updated.notes) && updated.notes.length > 0 ? updated.notes[updated.notes.length - 1]?.text : "",
