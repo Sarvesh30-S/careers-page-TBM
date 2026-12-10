@@ -113,11 +113,11 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
   const inInterviewCount = scopedApps.filter((a) => a.stage === "Interview").length;
 
-  // Funnel by stage
+  // Current candidates per stage
   const funnelStages = STAGES.slice(0, 5); // New, Shortlisted, Interview, Offer, Hired
-  const fun: [string, number][] = funnelStages.map((s, i) => [
+  const fun: [string, number][] = funnelStages.map((s) => [
     s,
-    scopedApps.filter((a) => reachedIdx(a) >= i).length,
+    scopedApps.filter((a) => a.stage === s).length,
   ]);
 
   let drop = -1;
@@ -141,7 +141,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   });
   const depts = Object.entries(deptMap).sort((a, b) => b[1] - a[1]);
 
-  const maxFun = fun[0]?.[1] || 0;
+  const maxFun = Math.max(...fun.map(([, n]) => n), 0);
   const maxDept = depts[0]?.[1] || 0;
   const topDept = depts[0]?.[0];
 
@@ -214,7 +214,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="ov-card-head">
             <div>
               <h2>Funnel by stage</h2>
-              <p className="so">People who reached each stage.</p>
+              <p className="so">Candidates currently in each stage.</p>
             </div>
             <span className="ov-pill">
               <AnimatedCount value={scopedApps.length} duration={1150} suffix=" total" />
