@@ -3326,22 +3326,25 @@ td.empty {
 }
 
 .rstat-pill[data-st="Open"] {
-  background: color-mix(in srgb, var(--good) 16%, var(--panel));
+  background: #16a34a;
+  box-shadow: 0 2px 10px rgba(22, 163, 74, 0.32);
 }
 
 .rstat-pill[data-st="On Hold"] {
-  background: color-mix(in srgb, #EAB308 20%, var(--panel));
+  background: #facc15;
+  box-shadow: 0 2px 10px rgba(234, 179, 8, 0.32);
 }
 
 .rstat-pill[data-st="Closed"] {
-  background: color-mix(in srgb, var(--bad) 16%, var(--panel));
+  background: #dc2626;
+  box-shadow: 0 2px 10px rgba(220, 38, 38, 0.28);
 }
 
 .rstat-opt {
   position: relative;
   z-index: 1;
   height: 24px;
-  padding: 0 9px;
+  padding: 0 10px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -3361,18 +3364,25 @@ td.empty {
 }
 
 .rstat-opt.active[data-st="Open"] {
-  color: var(--good);
+  color: #ffffff;
   font-weight: 600;
 }
 
 .rstat-opt.active[data-st="On Hold"] {
-  color: light-dark(#A16207, #FACC15);
+  color: #050608;
   font-weight: 600;
 }
 
 .rstat-opt.active[data-st="Closed"] {
-  color: var(--bad);
+  color: #ffffff;
   font-weight: 600;
+}
+
+.role-row-moving {
+  position: relative;
+  z-index: 5;
+  background: var(--panel);
+  box-shadow: 0 12px 28px -8px color-mix(in srgb, var(--ink) 16%, transparent);
 }
 
 .fitpill {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Role, Applicant } from "@/types";
 import { DEPTS } from "@/data/data";
 
@@ -159,7 +159,20 @@ export const RolesView: React.FC<RolesViewProps> = ({
     setIsDrawerOpen(true);
   };
 
+  const rowRefs = useRef<Record<string, HTMLTableRowElement | null>>({});
+  const prevTopsRef = useRef<Record<string, number>>({});
+  const movedIdRef = useRef<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
+
   const handleChangeStatus = (r: Role, newStatus: Role["status"]) => {
+    const tops: Record<string, number> = {};
+    Object.entries(rowRefs.current).forEach(([id, el]) => {
+      if (el) tops[id] = el.getBoundingClientRect().top;
+    });
+    prevTopsRef.current = tops;
+    movedIdRef.current = r.id;
+    setMovingId(r.id);
+
     const updated: Role = {
       ...r,
       status: newStatus,
@@ -179,6 +192,59 @@ export const RolesView: React.FC<RolesViewProps> = ({
   const sortedRoles = [...roles].sort(
     (a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9)
   );
+
+  const orderKey = sortedRoles.map((r) => `${r.id}:${r.status}`).join("|");
+
+  useLayoutEffect(() => {
+    const prevTops = prevTopsRef.current;
+    if (Object.keys(prevTops).length === 0) return;
+
+    const animatedEls: HTMLTableRowElement[] = [];
+    sortedRoles.forEach((r) => {
+      const el = rowRefs.current[r.id];
+      const oldTop = prevTops[r.id];
+      if (!el || oldTop === undefined) return;
+      const newTop = el.getBoundingClientRect().top;
+      const deltaY = oldTop - newTop;
+      if (Math.abs(deltaY) < 1) return;
+
+      el.style.transition = "none";
+      el.style.transform = `translate3d(0, ${deltaY}px, 0)`;
+      animatedEls.push(el);
+    });
+
+    prevTopsRef.current = {};
+
+    if (animatedEls.length === 0) {
+      setMovingId(null);
+      return;
+    }
+
+    // Force layout flush before playing FLIP transition
+    animatedEls[0].getBoundingClientRect();
+
+    let raf = requestAnimationFrame(() => {
+      animatedEls.forEach((el) => {
+        el.style.transition = "transform 0.82s cubic-bezier(0.22, 1, 0.36, 1)";
+        el.style.transform = "translate3d(0, 0, 0)";
+      });
+    });
+
+    const cleanupTimer = setTimeout(() => {
+      animatedEls.forEach((el) => {
+        el.style.transition = "";
+        el.style.transform = "";
+      });
+      movedIdRef.current = null;
+      setMovingId(null);
+    }, 860);
+
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(cleanupTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orderKey]);
 
   const handleAiDraft = () => {
     if (!aiBullets.trim()) return;
@@ -291,7 +357,15 @@ export const RolesView: React.FC<RolesViewProps> = ({
             {sortedRoles.map((r) => {
               const roleApps = applicants.filter((a) => a.role === r.id);
               return (
-                <tr key={r.id} tabIndex={0} data-editrole={r.id}>
+                <tr
+                  key={r.id}
+                  ref={(el) => {
+                    rowRefs.current[r.id] = el;
+                  }}
+                  className={movingId === r.id ? "role-row-moving" : ""}
+                  tabIndex={0}
+                  data-editrole={r.id}
+                >
                   <td className="nm">
                     <b>{r.title}</b>
                     <span>
