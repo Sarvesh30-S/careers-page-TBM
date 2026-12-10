@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Applicant, Role, ApplicationStage } from "@/types";
+import { Applicant, Role, FormField, ApplicationStage } from "@/types";
 import { STAGES } from "@/data/data";
 import { fitOf, summaryOf, emailOf, formatMonthly } from "@/lib/dashboard";
 
 interface ApplicantDrawerProps {
   applicant: Applicant | null;
   roles: Role[];
+  fields?: FormField[];
   hidePay?: boolean;
   onClose: () => void;
   onUpdateStage: (applicant: Applicant, stage: ApplicationStage) => void;
@@ -29,6 +30,7 @@ const SC = [
 export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
   applicant,
   roles,
+  fields = [],
   hidePay,
   onClose,
   onUpdateStage,
@@ -338,22 +340,47 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
           <h4>Their answers</h4>
           <ul className="lines">
             <li>
-              <span className="small muted">Why TBM</span>
+              <span className="small muted">
+                {fields.find((f) => f.id === "why")?.label || "Why TBM"}
+              </span>
               <br />
               {applicant.why || "—"}
             </li>
             <li>
               <span className="small muted">
-                Campaign or creator they admire
+                {fields.find((f) => f.id === "admire")?.label ||
+                  "Campaign or creator they admire"}
               </span>
               <br />
               {applicant.admire || "—"}
             </li>
             <li>
-              <span className="small muted">Brand problem they&apos;d solve</span>
+              <span className="small muted">
+                {fields.find((f) => f.id === "problem")?.label ||
+                  "Brand problem they'd solve"}
+              </span>
               <br />
               {applicant.problem || "—"}
             </li>
+            {applicant.custom &&
+              Object.entries(applicant.custom)
+                .filter(
+                  ([key, val]) =>
+                    val != null &&
+                    String(val).trim() !== "" &&
+                    !["why", "admire", "problem", "name", "email", "phone", "age", "gender", "city", "mumbai", "dept", "role", "joining", "notice", "ctc", "ectc", "negotiable", "total", "rel", "lastco", "lastdes", "langs", "resume", "portfolio", "linkedin", "instagram", "source", "referral", "consent"].includes(key)
+                )
+                .map(([key, val]) => {
+                  const fieldLabel =
+                    fields.find((f) => f.id === key)?.label || key;
+                  return (
+                    <li key={key}>
+                      <span className="small muted">{fieldLabel}</span>
+                      <br />
+                      {Array.isArray(val) ? val.join(", ") : String(val)}
+                    </li>
+                  );
+                })}
           </ul>
 
           {/* AI Assist Section */}

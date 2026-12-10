@@ -576,6 +576,7 @@ export const DashboardContainer: React.FC = () => {
           <ApplicantDrawer
             applicant={selectedApp}
             roles={roles}
+            fields={fields}
             hidePay={permission.hidePay}
             onClose={() => setSelectedApp(null)}
             onUpdateStage={handleUpdateStage}
