@@ -29,7 +29,7 @@ const HEADERS = [
   "Relevant Experience (Years)", "Current Monthly Pay (₹)", "Expected Monthly Pay (₹)",
   "Pay Negotiable", "Last Company", "Last Designation", "Languages", "Resume File Name",
   "Resume File URL", "Portfolio URL", "LinkedIn URL", "Instagram Handle", "Why TBM",
-  "Brand Interacted With", "Observed Brand Problem / Gap", "Brand Improvement Suggestions",
+  "Brand Identification", "Problem Identification", "Your Recommendation",
   "Source", "Referred By", "Latest Note", "Last Updated (IST)"
 ];
 
@@ -254,6 +254,18 @@ function getOrCreateSheet(a, b) {
       }
       sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold").setBackground("#F4F4F6");
       formatSheetLayout(sheet);
+    } else {
+      var renameMap = {
+        "Brand Interacted With": "Brand Identification",
+        "Observed Brand Problem / Gap": "Problem Identification",
+        "Brand Improvement Suggestions": "Your Recommendation"
+      };
+      for (var h = 0; h < headerRow.length; h++) {
+        var oldH = String(headerRow[h] || "").trim();
+        if (renameMap[oldH]) {
+          sheet.getRange(1, h + 1).setValue(renameMap[oldH]);
+        }
+      }
     }
   }
   return sheet;
