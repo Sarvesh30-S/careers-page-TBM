@@ -135,6 +135,7 @@ function dedupeSheet(sheet) {
     } catch (e) {}
   }
 
+  formatSheetLayout(sheet);
   return rowsToDelete.length;
 }
 
@@ -252,7 +253,38 @@ function getOrCreateSheet(a, b) {
     }
     sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold").setBackground("#F4F4F6");
   }
+  formatSheetLayout(sheet);
   return sheet;
+}
+
+function formatSheetLayout(sheet) {
+  if (!sheet) return;
+  try {
+    sheet.setFrozenRows(1);
+    sheet.setRowHeight(1, 34);
+    sheet.getRange(1, 1, 1, HEADERS.length)
+      .setFontWeight("bold")
+      .setBackground("#F4F4F6")
+      .setVerticalAlignment("middle")
+      .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+
+    // Set clean, readable column widths across all 34 columns
+    var wideCols = { 27: 260, 28: 220, 29: 260, 30: 260, 33: 240 }; // 1-based: Why TBM, Brand Interacted, Observed Problem, Suggestions, Latest Note
+    var medCols = { 2: 155, 3: 170, 4: 220, 5: 145, 8: 165, 9: 190, 10: 150, 19: 160, 20: 160, 22: 180, 23: 180, 24: 180, 25: 180, 26: 160, 34: 155 };
+    for (var col = 1; col <= HEADERS.length; col++) {
+      var width = wideCols[col] || medCols[col] || 130;
+      sheet.setColumnWidth(col, width);
+    }
+
+    var lastRow = sheet.getLastRow();
+    if (lastRow > 1) {
+      var dataRange = sheet.getRange(2, 1, lastRow - 1, HEADERS.length);
+      dataRange
+        .setVerticalAlignment("top")
+        .setWrapStrategy(SpreadsheetApp.WrapStrategy.CLIP);
+      sheet.setRowHeights(2, lastRow - 1, 28);
+    }
+  } catch (e) {}
 }
 
 // Target Google Drive folder ID for uploaded candidate resumes
