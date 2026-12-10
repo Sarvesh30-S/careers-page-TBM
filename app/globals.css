@@ -3296,6 +3296,7 @@ td.empty {
 }
 
 .rstat-seg {
+  position: relative;
   display: inline-flex;
   align-items: center;
   padding: 2px;
@@ -3305,7 +3306,40 @@ td.empty {
   gap: 2px;
 }
 
+.rstat-pill {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  transition:
+    transform 0.46s cubic-bezier(0.34, 1.56, 0.64, 1),
+    width 0.38s cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 0.25s ease;
+  will-change: transform, width;
+}
+
+.rstat-pill.squish {
+  animation: tabSquish 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.rstat-pill[data-st="Open"] {
+  background: color-mix(in srgb, var(--good) 16%, var(--panel));
+}
+
+.rstat-pill[data-st="On Hold"] {
+  background: color-mix(in srgb, #EAB308 20%, var(--panel));
+}
+
+.rstat-pill[data-st="Closed"] {
+  background: color-mix(in srgb, var(--bad) 16%, var(--panel));
+}
+
 .rstat-opt {
+  position: relative;
+  z-index: 1;
   height: 24px;
   padding: 0 9px;
   border: 0;
@@ -3314,27 +3348,29 @@ td.empty {
   color: var(--muted);
   font: 500 12px var(--sans);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition: color 0.2s ease, transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .rstat-opt:hover:not(.active) {
   color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.rstat-opt:active {
+  transform: scale(0.95);
 }
 
 .rstat-opt.active[data-st="Open"] {
-  background: color-mix(in srgb, var(--good) 16%, var(--panel));
   color: var(--good);
   font-weight: 600;
 }
 
 .rstat-opt.active[data-st="On Hold"] {
-  background: color-mix(in srgb, #EAB308 20%, var(--panel));
   color: light-dark(#A16207, #FACC15);
   font-weight: 600;
 }
 
 .rstat-opt.active[data-st="Closed"] {
-  background: color-mix(in srgb, var(--bad) 16%, var(--panel));
   color: var(--bad);
   font-weight: 600;
 }

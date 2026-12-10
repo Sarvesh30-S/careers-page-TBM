@@ -1,8 +1,79 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Role, Applicant } from "@/types";
 import { DEPTS } from "@/data/data";
+
+const RoleStatusSwitch: React.FC<{
+  title: string;
+  status: Role["status"];
+  onChange: (next: Role["status"]) => void;
+}> = ({ title, status, onChange }) => {
+  const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const [pill, setPill] = useState<{ left: number; width: number; ready: boolean }>({
+    left: 0,
+    width: 0,
+    ready: false,
+  });
+  const [squish, setSquish] = useState(false);
+  const prevRef = useRef(status);
+
+  useEffect(() => {
+    const update = () => {
+      const btn = btnRefs.current[status];
+      if (!btn) return;
+      setPill({ left: btn.offsetLeft, width: btn.offsetWidth, ready: true });
+    };
+    update();
+
+    if (prevRef.current !== status) {
+      prevRef.current = status;
+      setSquish(true);
+      const t = setTimeout(() => setSquish(false), 320);
+      window.addEventListener("resize", update);
+      return () => {
+        clearTimeout(t);
+        window.removeEventListener("resize", update);
+      };
+    }
+
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [status]);
+
+  return (
+    <div className="rstat-seg" role="group" aria-label={`Status for ${title}`}>
+      {pill.ready && (
+        <span
+          className={`rstat-pill ${squish ? "squish" : ""}`}
+          data-st={status}
+          aria-hidden="true"
+          style={{
+            width: `${pill.width}px`,
+            transform: `translate3d(${pill.left}px, 0, 0)`,
+          }}
+        />
+      )}
+      {(["Open", "On Hold", "Closed"] as Role["status"][]).map((st) => (
+        <button
+          key={st}
+          ref={(el) => {
+            btnRefs.current[st] = el;
+          }}
+          type="button"
+          className={`rstat-opt ${status === st ? "active" : ""}`}
+          data-st={st}
+          aria-pressed={status === st}
+          onClick={() => {
+            if (status !== st) onChange(st);
+          }}
+        >
+          {st === "On Hold" ? "Hold" : st}
+        </button>
+      ))}
+    </div>
+  );
+};
 
 interface RolesViewProps {
   roles: Role[];
@@ -259,22 +330,11 @@ export const RolesView: React.FC<RolesViewProps> = ({
                         </svg>
                         Edit
                       </button>
-                      <div className="rstat-seg" role="group" aria-label={`Status for ${r.title}`}>
-                        {(["Open", "On Hold", "Closed"] as Role["status"][]).map((st) => (
-                          <button
-                            key={st}
-                            type="button"
-                            className={`rstat-opt ${r.status === st ? "active" : ""}`}
-                            data-st={st}
-                            aria-pressed={r.status === st}
-                            onClick={() => {
-                              if (r.status !== st) handleChangeStatus(r, st);
-                            }}
-                          >
-                            {st === "On Hold" ? "Hold" : st}
-                          </button>
-                        ))}
-                      </div>
+                      <RoleStatusSwitch
+                        title={r.title}
+                        status={r.status}
+                        onChange={(st) => handleChangeStatus(r, st)}
+                      />
                     </div>
                   </td>
                 </tr>
