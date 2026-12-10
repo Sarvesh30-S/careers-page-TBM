@@ -305,7 +305,7 @@ export default function WorkWallHero({
           <div key={w.src + i} ref={(el) => { cardRefs.current[i] = el }} className="wwh-card" style={{ opacity: 0 }}>
             <div className="wwh-face">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={w.src} alt={w.title || ""} width={w.w} height={w.h} draggable={false} loading="eager" />
+              <img src={w.src} alt={w.title || ""} width={w.w} height={w.h} draggable={false} loading="lazy" />
             </div>
           </div>
         ))}

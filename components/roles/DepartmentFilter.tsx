@@ -87,9 +87,11 @@ export const DepartmentFilter: React.FC<DepartmentFilterProps> = ({
         All <span style={{ opacity: 0.55 }}>{allCount}</span>
       </button>
 
-      {/* Department Filter Chips - Revealed on Click */}
+      {/* Department Filter Chips - Only departments with open roles */}
       {(isExpanded || isClosing) &&
-        departments.map((dept, idx) => {
+        departments
+          .filter((dept) => (roleCounts[dept] ?? 0) > 0)
+          .map((dept, idx) => {
           const count = roleCounts[dept] ?? 0;
           const isSelected = selectedDept === dept;
           return (
