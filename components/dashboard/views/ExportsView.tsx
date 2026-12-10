@@ -29,9 +29,8 @@ const HEADERS = [
   "Relevant Experience (Years)", "Current Monthly Pay (₹)", "Expected Monthly Pay (₹)",
   "Pay Negotiable", "Last Company", "Last Designation", "Languages", "Resume File Name",
   "Resume File URL", "Portfolio URL", "LinkedIn URL", "Instagram Handle", "Why TBM",
-  "Admired Creator / Campaign", "Brand Problem Solution", "Source", "Referred By",
-  "Craft Rating (1-4)", "Thinking Rating (1-4)", "Culture Rating (1-4)", "Speed Rating (1-4)",
-  "Latest Note", "Last Updated (IST)"
+  "Brand Interacted With", "Observed Brand Problem / Gap", "Brand Improvement Suggestions",
+  "Source", "Referred By", "Latest Note", "Last Updated (IST)"
 ];
 
 const CATEGORIES = [
@@ -176,8 +175,8 @@ function upsertRow(sheet, rowValues) {
       // Check if 100% similar to existing data on the sheet
       var allMatch = true;
       for (var c = 0; c < numCols; c++) {
-        // Skip last updated timestamp at col index 36
-        if (c === 36) continue;
+        // Skip last updated timestamp at the final column
+        if (c === HEADERS.length - 1) continue;
         var v1 = String(ex[c] || "").trim();
         var v2 = String(rowValues[c] || "").trim();
         if (v1 !== v2) {
@@ -200,7 +199,7 @@ function upsertRow(sheet, rowValues) {
 
   if (foundRowIndex > -1) {
     // Preserve existing Google Drive resume link if incoming sync has none
-    var existingRow = existing[foundRowIndex - 2];
+    var existingRow = existingData[foundRowIndex - 2];
     if (existingRow) {
       if (!rowValues[22] && existingRow[22]) rowValues[22] = existingRow[22];
       if ((!rowValues[21] || String(rowValues[21]).indexOf("HYPERLINK") === -1) && existingRow[21]) {
@@ -246,6 +245,12 @@ function getOrCreateSheet(a, b) {
     sheet.appendRow(HEADERS);
     sheet.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold").setBackground("#F4F4F6");
     sheet.setFrozenRows(1);
+  } else {
+    var lastCol = Math.max(sheet.getLastColumn(), HEADERS.length);
+    if (lastCol > HEADERS.length) {
+      sheet.getRange(1, HEADERS.length + 1, sheet.getLastRow(), lastCol - HEADERS.length).clearContent();
+    }
+    sheet.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold").setBackground("#F4F4F6");
   }
   return sheet;
 }
@@ -325,12 +330,9 @@ function applicantToRow(app) {
     app.why || "",
     app.admire || "",
     app.problem || "",
+    app.brand_improvement || "",
     app.source || "Website",
     app.referral || "",
-    app.craft || 3,
-    app.thinking || 3,
-    app.culture || 3,
-    app.speed || 3,
     app.notes || "",
     Utilities.formatDate(new Date(), "Asia/Kolkata", "yyyy-MM-dd HH:mm:ss")
   ];

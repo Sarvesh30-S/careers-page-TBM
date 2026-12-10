@@ -35,6 +35,7 @@ export interface ApplicantSyncPayload {
   why?: string | null;
   admire?: string | null;
   problem?: string | null;
+  brand_improvement?: string | null;
   source?: string;
   referral?: string | null;
   craft?: number;
