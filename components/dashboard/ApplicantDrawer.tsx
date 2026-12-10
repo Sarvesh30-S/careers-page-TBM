@@ -12,20 +12,10 @@ interface ApplicantDrawerProps {
   hidePay?: boolean;
   onClose: () => void;
   onUpdateStage: (applicant: Applicant, stage: ApplicationStage) => void;
-  onUpdateScore: (applicant: Applicant, score: Record<string, number>) => void;
+  onUpdateScore?: (applicant: Applicant, score: Record<string, number>) => void;
   onAddNote: (applicant: Applicant, noteText: string) => void;
   onToast: (msg: string) => void;
 }
-
-const SC = [
-  "Logic",
-  "First principles",
-  "Second-order thinking",
-  "Mental models",
-  "Creative",
-  "Judgment",
-  "People & ownership",
-];
 
 export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
   applicant,
@@ -34,7 +24,6 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
   hidePay,
   onClose,
   onUpdateStage,
-  onUpdateScore,
   onAddNote,
   onToast,
 }) => {
@@ -59,12 +48,6 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
   const roleTitle = r?.title || applicant.roleTitle || applicant.role;
   const deptTitle = r?.dept || applicant.dept || "General";
   const fitResult = fitOf(applicant, roles);
-  const scores = applicant.score || {};
-
-  const handleScoreClick = (comp: string, val: number) => {
-    const updated = { ...scores, [comp]: val };
-    onUpdateScore(applicant, updated);
-  };
 
   const handleAddNoteClick = () => {
     if (!newNoteText.trim()) return;
@@ -463,35 +446,6 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
               </div>
             )}
           </section>
-
-          {/* Scorecard */}
-          <h4>Scorecard</h4>
-          <div className="score">
-            {SC.map((k) => (
-              <React.Fragment key={k}>
-                <span>{k}</span>
-                <div
-                  className="seg"
-                  role="group"
-                  aria-label={`${k} rating`}
-                >
-                  {[1, 2, 3, 4].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className="chip"
-                      data-score={k}
-                      data-val={n}
-                      aria-pressed={scores[k] === n}
-                      onClick={() => handleScoreClick(k, n)}
-                    >
-                      {n}
-                    </button>
-                  ))}
-                </div>
-              </React.Fragment>
-            ))}
-          </div>
 
           {/* Recruiter Notes */}
           <h4>Notes</h4>
