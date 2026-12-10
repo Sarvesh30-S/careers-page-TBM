@@ -721,7 +721,7 @@ export const FIELDS: FormField[] = [
   { step: "personal", id: "email", label: "Email", type: "email", required: true, on: true, locked: true },
   { step: "personal", id: "phone", label: "Phone / WhatsApp", type: "tel", required: true, on: true },
   { step: "personal", id: "age", label: "Age", type: "number", required: false, on: true, min: 16, max: 70 },
-  { step: "personal", id: "gender", label: "Gender", type: "select", required: false, on: true, options: ["Woman", "Man", "Non-binary", "Prefer not to say"], hint: "Optional. Used only to check our hiring is fair." },
+  { step: "personal", id: "gender", label: "Gender", type: "select", required: false, on: true, options: ["Woman", "Man", "Non-binary", "Prefer not to say"] },
   { step: "personal", id: "city", label: "Current city", type: "text", required: true, on: true },
   { step: "personal", id: "mumbai", label: "Open to working from our Lower Parel office?", type: "yesno", required: true, on: true },
   { step: "role", id: "dept", label: "Department", type: "dept", required: true, on: true, locked: true },
