@@ -225,7 +225,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
                     {applicant.resumeUrl
                       ? "PDF Document · Stored in Google Drive"
                       : applicant.resumeName || applicant.resume
-                      ? "File name recorded · PDF pending in Drive"
+                      ? "File name recorded · PDF not uploaded"
                       : "Candidate did not attach a resume"}
                   </span>
                 </div>
@@ -261,7 +261,7 @@ export const ApplicantDrawer: React.FC<ApplicantDrawerProps> = ({
                     fontWeight: 500,
                   }}
                 >
-                  Past Test Record
+                  Past Record (No PDF)
                 </span>
               )}
             </div>

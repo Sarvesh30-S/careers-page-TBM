@@ -204,18 +204,31 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
           if (raw) {
             const draft = JSON.parse(raw);
             if (draft && draft.v && draft.v.role === (roleId || selectedRole.id)) {
+              const { resume: _oldResume, ...restoredValues } = draft.v;
+              const resumeField = liveFields.find((f) => f.on && f.id === "resume");
+              const resumeStepIdx = resumeField
+                ? visibleSteps.findIndex((s) => s.id === resumeField.step)
+                : -1;
+              const rawStep = Math.min(draft.step || 0, visibleSteps.length - 1);
+              const needsResumeReupload = !!(resumeField?.required && resumeStepIdx > -1 && rawStep > resumeStepIdx);
+
               setValues({
                 dept: selectedRole.dept,
                 role: selectedRole.id,
-                ...draft.v,
+                ...restoredValues,
               });
-              setStep(Math.min(draft.step || 0, visibleSteps.length - 1));
+              setFile(null);
+              setStep(needsResumeReupload ? resumeStepIdx : rawStep);
               setSavedAt(draft.at || null);
               setIsSubmitted(false);
-              setErrors({});
+              setErrors(needsResumeReupload ? { resume: "Please re-attach your resume to continue." } : {});
               restored = true;
               setTimeout(() => {
-                onToast("Picked up where you left off.");
+                onToast(
+                  needsResumeReupload
+                    ? "Draft restored — please re-upload your resume."
+                    : "Picked up where you left off."
+                );
               }, 300);
             }
           }
@@ -273,11 +286,11 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       if (isSubmitted || previewMode) return;
       try {
         const now = new Date().toISOString();
-        const { resume, ...serializable } = newValues;
+        const { resume: _resume, ...serializable } = newValues;
         localStorage.setItem(
           DRAFT_KEY,
           JSON.stringify({
-            v: { ...serializable, resume: file ? file.name : resume },
+            v: serializable,
             step: currentStep,
             at: now,
           })
@@ -297,10 +310,10 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       const empty = v == null || v === "" || (Array.isArray(v) && !v.length);
 
       if (f.type === "file") {
-        if (!uploadedFile && !currentValues.resume) {
+        if (!uploadedFile) {
           return f.required ? "Attach your resume to continue." : "";
         }
-        const name = uploadedFile ? uploadedFile.name : String(currentValues.resume || "");
+        const name = uploadedFile.name;
         if (!/\.(pdf|docx?)$/i.test(name)) {
           return "Use a PDF or DOC file.";
         }
@@ -501,6 +514,15 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
     if (previewMode) {
       onToast("Preview mode — no application submitted.");
       onClose();
+      return;
+    }
+
+    const resumeField = liveFields.find((f) => f.on && f.id === "resume");
+    if (resumeField?.required && !file) {
+      const resumeStepIdx = visibleSteps.findIndex((s) => s.id === resumeField.step);
+      if (resumeStepIdx > -1) setStep(resumeStepIdx);
+      setErrors((prev) => ({ ...prev, resume: "Attach your resume to continue." }));
+      onToast("Please upload your resume before submitting.");
       return;
     }
     const id = "a" + Date.now();
