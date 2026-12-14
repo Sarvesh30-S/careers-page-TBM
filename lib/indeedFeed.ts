@@ -91,7 +91,7 @@ export async function generateIndeedXml(): Promise<string> {
         expMin === 0 && expMax === 0
           ? "Fresher / Student"
           : `${expMin}–${expMax} years`;
-      const applyUrl = `${baseCareersUrl}?apply=${encodeURIComponent(role.id)}`;
+      const applyUrl = `${baseCareersUrl}/?apply=${encodeURIComponent(role.id)}`;
       const description = generateJobDescription(role, applyUrl);
 
       return `  <job>
