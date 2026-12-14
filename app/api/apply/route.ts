@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import pool, { query } from "@/lib/db";
 import { syncApplicantToGoogleSheets } from "@/lib/googleSheets";
 import { withBasePath } from "@/lib/appConfig";
+import { getFieldsFromDb } from "@/lib/fields";
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,6 +11,16 @@ export async function POST(req: NextRequest) {
     if (!data.name || !data.email || !data.phone || !data.role) {
       return NextResponse.json(
         { error: "Missing required fields (name, email, phone, role)" },
+        { status: 400 }
+      );
+    }
+
+    // Enforce resume file upload server-side when resume field is enabled and required
+    const fields = await getFieldsFromDb().catch(() => []);
+    const resumeField = fields.find((f) => f.id === "resume");
+    if (resumeField?.on && resumeField?.required && !data.resume_base64 && !data.resume_url) {
+      return NextResponse.json(
+        { error: "Resume file is required. Please attach your resume PDF and try again." },
         { status: 400 }
       );
     }

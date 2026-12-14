@@ -1,4 +1,5 @@
-import { ROLES } from "@/data/data";
+import { getRolesFromDb } from "@/lib/roles";
+import { PUBLIC_CAREERS_URL } from "@/lib/appConfig";
 import { Role } from "@/types";
 
 /**
@@ -13,9 +14,9 @@ function sanitizeCdata(str: string): string {
 /**
  * Generates formatted HTML description for Indeed
  */
-function generateJobDescription(role: Role): string {
-  const respHtml = role.resp.map((r) => `<li>${r}</li>`).join("");
-  const mustHtml = role.must.map((m) => `<li>${m}</li>`).join("");
+function generateJobDescription(role: Role, applyUrl: string): string {
+  const respHtml = (role.resp || []).map((r) => `<li>${r}</li>`).join("");
+  const mustHtml = (role.must || []).map((m) => `<li>${m}</li>`).join("");
   const niceHtml =
     role.nice && role.nice.length > 0
       ? `<h3>Nice to Have:</h3><ul>${role.nice
@@ -63,11 +64,7 @@ function generateJobDescription(role: Role): string {
       <h3>How to Apply:</h3>
       <p>
         Apply directly on our careers portal: 
-        <a href="https://theboredmonkey.com/careers?role=${encodeURIComponent(
-          role.id
-        )}#roles">https://theboredmonkey.com/careers?role=${encodeURIComponent(
-    role.id
-  )}#roles</a>
+        <a href="${applyUrl}">${applyUrl}</a>
       </p>
     </div>
   `
@@ -78,22 +75,24 @@ function generateJobDescription(role: Role): string {
 /**
  * Generates Indeed-compliant XML string from open roles
  */
-export function generateIndeedXml(): string {
+export async function generateIndeedXml(): Promise<string> {
   const buildDate = new Date().toUTCString();
-  const openRoles = ROLES.filter((r) => r.status === "Open");
+  const allRoles = await getRolesFromDb();
+  const openRoles = allRoles.filter((r) => r.status === "Open");
+  const baseCareersUrl = PUBLIC_CAREERS_URL.replace(/\/+$/, "");
 
   const jobsXml = openRoles
     .map((role) => {
       const jobType =
-        role.type.toLowerCase().includes("intern") ? "internship" : "fulltime";
+        (role.type || "").toLowerCase().includes("intern") ? "internship" : "fulltime";
+      const expMin = Array.isArray(role.exp) ? role.exp[0] ?? 0 : 0;
+      const expMax = Array.isArray(role.exp) ? role.exp[1] ?? expMin : expMin;
       const experience =
-        role.exp[0] === 0 && role.exp[1] === 0
+        expMin === 0 && expMax === 0
           ? "Fresher / Student"
-          : `${role.exp[0]}–${role.exp[1]} years`;
-      const description = generateJobDescription(role);
-      const applyUrl = `https://theboredmonkey.com/careers?role=${encodeURIComponent(
-        role.id
-      )}#roles`;
+          : `${expMin}–${expMax} years`;
+      const applyUrl = `${baseCareersUrl}?apply=${encodeURIComponent(role.id)}`;
+      const description = generateJobDescription(role, applyUrl);
 
       return `  <job>
     <title><![CDATA[${sanitizeCdata(role.title)}]]></title>

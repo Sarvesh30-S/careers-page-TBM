@@ -62,6 +62,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
   const [portfolioFile, setPortfolioFile] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [referenceId, setReferenceId] = useState<string>("");
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -317,8 +318,8 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         if (!/\.(pdf|docx?)$/i.test(name)) {
           return "Use a PDF or DOC file.";
         }
-        if (uploadedFile && uploadedFile.size > 5 * 1048576) {
-          return "That file is over 5 MB. Try a lighter PDF.";
+        if (uploadedFile && uploadedFile.size > 3 * 1048576) {
+          return "That file is over 3 MB. Try a lighter PDF.";
         }
         return "";
       }
@@ -516,15 +517,18 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       onClose();
       return;
     }
+    if (isSubmitting) return;
 
     const resumeField = liveFields.find((f) => f.on && f.id === "resume");
+    const resumeStepIdx = resumeField ? visibleSteps.findIndex((s) => s.id === resumeField.step) : -1;
     if (resumeField?.required && !file) {
-      const resumeStepIdx = visibleSteps.findIndex((s) => s.id === resumeField.step);
       if (resumeStepIdx > -1) setStep(resumeStepIdx);
       setErrors((prev) => ({ ...prev, resume: "Attach your resume to continue." }));
       onToast("Please upload your resume before submitting.");
       return;
     }
+
+    setIsSubmitting(true);
     const id = "a" + Date.now();
     const num = (x: any) => (x === "" || x == null ? 0 : Number(x));
 
@@ -557,6 +561,13 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         });
       } catch (err) {
         console.warn("Could not encode resume to base64:", err);
+      }
+      if (resumeField?.required && !resumeBase64) {
+        if (resumeStepIdx > -1) setStep(resumeStepIdx);
+        setErrors((prev) => ({ ...prev, resume: "Could not read your resume file. Please re-attach it." }));
+        onToast("Could not read your resume file. Please re-attach it.");
+        setIsSubmitting(false);
+        return;
       }
     }
 
@@ -609,7 +620,6 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         protoData.seq = seq;
         localStorage.setItem(PROTO_KEY, JSON.stringify(protoData));
       }
-      localStorage.removeItem(DRAFT_KEY);
     } catch (e) {
       console.error("Submit storage error", e);
     }
@@ -638,35 +648,45 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
       }
     }
 
-    // Persist asynchronously to Supabase PostgreSQL database
-    fetch(withBasePath("/api/apply"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id,
-        dept: selectedRole?.dept,
-        resume_name: file?.name || values.resume,
-        resume_base64: resumeBase64,
-        resume_type: resumeType,
-        portfolio_name: portfolioMode === "upload" ? portfolioFile?.name : undefined,
-        portfolio_base64: portfolioBase64,
-        portfolio_type: portfolioMode === "upload" ? portfolioType : undefined,
-        custom: customAnswers,
-        ...values,
-      }),
-    })
-      .then((res) => res.json())
-      .then((result) => {
-        if (result.success && result.applicant?.ref) {
-          setReferenceId(result.applicant.ref);
-        }
-      })
-      .catch((err) => {
-        console.warn("Database sync warning (using local ref):", err);
+    // Persist to PostgreSQL database and wait for confirmation
+    try {
+      const res = await fetch(withBasePath("/api/apply"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id,
+          dept: selectedRole?.dept,
+          resume_name: file?.name || values.resume,
+          resume_base64: resumeBase64,
+          resume_type: resumeType,
+          portfolio_name: portfolioMode === "upload" ? portfolioFile?.name : undefined,
+          portfolio_base64: portfolioBase64,
+          portfolio_type: portfolioMode === "upload" ? portfolioType : undefined,
+          custom: customAnswers,
+          ...values,
+        }),
       });
-
-    setReferenceId(ref);
-    setIsSubmitted(true);
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok || !result.success) {
+        onToast(result?.error || "Could not submit your application. Please try again.");
+        setIsSubmitting(false);
+        return;
+      }
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {}
+      if (result.applicant?.ref) {
+        setReferenceId(result.applicant.ref);
+      } else {
+        setReferenceId(ref);
+      }
+      setIsSubmitted(true);
+    } catch (err) {
+      console.warn("Database sync error:", err);
+      onToast("Network error while submitting. Please check your connection and try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   // Render individual field control
@@ -812,7 +832,7 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
         const currentName = file ? file.name : values.resume;
         const currentSize = file
           ? `${(file.size / 1048576).toFixed(1)} MB · click to replace`
-          : "or click to browse · PDF or DOC, up to 5 MB";
+          : "or click to browse · PDF or DOC, up to 3 MB";
 
         return (
           <div
@@ -1241,9 +1261,10 @@ export const ApplicationModal: React.FC<ApplicationModalProps> = ({
                     type="button"
                     className={`btn ${isLastStep ? "accent" : "primary"}`}
                     data-next
+                    disabled={isSubmitting}
                     onClick={handleNext}
                   >
-                    {isLastStep ? "Send application" : "Continue"}{" "}
+                    {isLastStep ? (isSubmitting ? "Sending..." : "Send application") : "Continue"}{" "}
                     <span className="arr" aria-hidden="true">
                       →
                     </span>
